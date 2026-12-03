@@ -234,7 +234,7 @@ public class LootTableScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         if (!requested) {
             requested = true;
             request();
@@ -491,8 +491,8 @@ public class LootTableScreen extends ForgeScreen {
     // ------------------------------------------------------------ drawing
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.loot(), tableId);
         if (table == null) {
             g.drawCenteredString(this.font, status, this.width / 2, 60, 0xFFFFFF);

@@ -38,14 +38,14 @@ public class EditorScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         String prevId = idBox != null ? idBox.getValue() : startId;
         String prevJson = jsonBox != null ? jsonBox.getValue() : startJson;
 
         boxWidth = Math.min(this.width - 20, 440);
         left = (this.width - boxWidth) / 2;
 
-        idBox = new EditBox(this.font, left, 34, boxWidth, 20, Component.literal("Recipe ID"));
+        idBox = new dev.kubedvisual.KEditBox(this.font, left, 34, boxWidth, 20, Component.literal("Recipe ID"));
         idBox.setMaxLength(256);
         idBox.setValue(prevId);
         this.addRenderableWidget(idBox);
@@ -108,8 +108,8 @@ public class EditorScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width,
                 bannerInfo != null ? bannerInfo : StationInfo.forType(typeOf(startJson)), "Text editor");
         g.drawString(this.font, "Recipe id (change it to save a copy instead of replacing):", left, 22, 0xAAAAAA);

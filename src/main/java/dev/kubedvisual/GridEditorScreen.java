@@ -479,7 +479,7 @@ public class GridEditorScreen extends ForgeScreen {
     // ------------------------------------------------------------ layout
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         String prev = searchBox != null ? searchBox.getValue() : lastSearch;
 
         int gridW = (layout == Layout.MECHANICAL ? gridSize : 3) * STEP;
@@ -494,7 +494,7 @@ public class GridEditorScreen extends ForgeScreen {
         pickY = 50;
         pickRows = Math.max(2, (this.height - pickY - 66) / CELL);
 
-        searchBox = new EditBox(this.font, pickX, 24, pickCols * CELL, 20, Component.literal("Search items"));
+        searchBox = new dev.kubedvisual.KEditBox(this.font, pickX, 24, pickCols * CELL, 20, Component.literal("Search items"));
         searchBox.setMaxLength(100);
         searchBox.setHint(Component.literal("Search (@minecraft, @tag)"));
         searchBox.setValue(prev);
@@ -868,8 +868,8 @@ public class GridEditorScreen extends ForgeScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) {
+    public boolean forgeMouseClicked(double mouseX, double mouseY, int button) {
+        if (super.forgeMouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         for (int i = 0; i < slotCount(); i++) {
@@ -910,8 +910,8 @@ public class GridEditorScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
 
         StationInfo.banner(g, this.font, this.width, StationInfo.forType(typeId),
                 recipeId != null ? "Editing: " + recipeId : "New");

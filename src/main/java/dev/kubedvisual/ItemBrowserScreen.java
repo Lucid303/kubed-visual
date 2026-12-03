@@ -35,7 +35,7 @@ public class ItemBrowserScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         String prev = searchBox != null ? searchBox.getValue() : lastFilter;
         if (this.minecraft != null && this.minecraft.level != null) {
             data = RecipeData.build(this.minecraft.level);
@@ -47,7 +47,7 @@ public class ItemBrowserScreen extends ForgeScreen {
         rows = Math.max(1, (this.height - gy - 36) / CELL);
         gx = (this.width - cols * CELL) / 2;
 
-        searchBox = new EditBox(this.font, this.width / 2 - 110, 26, 220, 20, Component.literal("Search"));
+        searchBox = new dev.kubedvisual.KEditBox(this.font, this.width / 2 - 110, 26, 220, 20, Component.literal("Search"));
         searchBox.setMaxLength(100);
         searchBox.setHint(Component.literal("Search  (try @minecraft)"));
         searchBox.setValue(prev);
@@ -108,8 +108,8 @@ public class ItemBrowserScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.recipes(), "Click an item");
         g.drawCenteredString(this.font, "Tip: @minecraft shows only Minecraft items", this.width / 2, 49, 0xAAAAAA);
 
@@ -137,8 +137,8 @@ public class ItemBrowserScreen extends ForgeScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) {
+    public boolean forgeMouseClicked(double mouseX, double mouseY, int button) {
+        if (super.forgeMouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         if (button != 0) {

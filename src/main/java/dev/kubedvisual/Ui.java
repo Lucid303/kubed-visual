@@ -39,9 +39,12 @@ public final class Ui {
         double overflow = width - maxWidth;
         double t = (System.currentTimeMillis() % 6000L) / 6000.0;
         double phase = t < 0.5 ? t * 2 : (1 - t) * 2;
-        g.enableScissor(x, y - 2, x + maxWidth, y + 10);
-        g.drawString(font, text, x - (int) (overflow * phase), y, color);
-        g.disableScissor();
+        int skip = (int) (overflow * phase);
+        int start = 0;
+        while (start < text.length() - 1 && font.width(text.substring(0, start + 1)) <= skip) {
+            start++;
+        }
+        g.drawString(font, font.plainSubstrByWidth(text.substring(start), maxWidth), x, y, color);
     }
 
     /** Picks one of several items, switching once per second (for tags with many items). */

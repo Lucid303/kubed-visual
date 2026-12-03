@@ -64,7 +64,7 @@ public class RecipeListScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         loadRows();
         boxWidth = Math.min(this.width - 20, 460);
         left = (this.width - boxWidth) / 2;
@@ -186,8 +186,8 @@ public class RecipeListScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         hoverStack = ItemStack.EMPTY;
         StationInfo.banner(g, this.font, this.width, StationInfo.recipes(), "Recipes for one item");
 

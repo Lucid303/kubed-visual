@@ -36,7 +36,7 @@ public class StructureForgeScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         if (!requested) {
             requested = true;
             PacketDistributor.sendToServer(new RecipeEditPayload("STRUCT_LIST", "", ""));
@@ -47,7 +47,7 @@ public class StructureForgeScreen extends ForgeScreen {
         perPage = Math.max(1, (this.height - top - 40) / ROW);
 
         forgetDynamic();
-        searchBox = new EditBox(this.font, left, 26, 220, 20, Component.literal("Search"));
+        searchBox = new dev.kubedvisual.KEditBox(this.font, left, 26, 220, 20, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search  (try @minecraft)"));
         searchBox.setValue(prev);
         searchBox.setResponder(t -> {
@@ -131,8 +131,8 @@ public class StructureForgeScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.structure(), "Which biomes a structure spawns in");
         drawPager(g, this.width / 2, this.height - 28, page, (filtered.size() - 1) / perPage + 1);
         drawStatus(g, left, this.height - 52, boxWidth);

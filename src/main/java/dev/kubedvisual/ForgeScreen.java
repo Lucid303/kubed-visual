@@ -20,6 +20,10 @@ import net.minecraft.util.FormattedCharSequence;
  * scroll wheel changes pages, shared page buttons and word-wrapped status text.
  */
 public abstract class ForgeScreen extends Screen implements ServerFeedbackListener {
+    /** Width of the forge icon rail on the left; every screen's own layout starts to the right of it. */
+    public static final int OFFSET = 52;
+    private static final int RAIL_X = 8;
+    private static final int RAIL_W = 36;
     protected final Screen parent;
     protected String status = "";
     private final List<AbstractWidget> dynamicWidgets = new ArrayList<>();
@@ -29,6 +33,105 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
     protected ForgeScreen(Component title, Screen parent) {
         super(title);
         this.parent = parent;
+    }
+
+    /** Screens build their widgets in forgeInit(); this.width is already the width to the right of the rail. */
+    protected void forgeInit() {}
+
+    @Override
+    protected void init() {
+        // always measure from the real window, so rebuilding the widgets never shrinks the width twice
+        this.width = Math.max(150, this.minecraft.getWindow().getGuiScaledWidth() - OFFSET);
+        this.height = this.minecraft.getWindow().getGuiScaledHeight();
+        forgeInit();
+    }
+
+    protected void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        g.fill(0, 0, this.width + OFFSET, this.height, Theme.BG);
+        drawRail(g, mouseX, mouseY);
+        g.pose().pushPose();
+        g.pose().translate(OFFSET, 0, 0);
+        forgeRender(g, mouseX - OFFSET, mouseY, partialTick);
+        g.pose().popPose();
+        List<Modules.Tile> tiles = Modules.tiles();
+        for (int i = 0; i < railCount(tiles); i++) {
+            if (Ui.inside(mouseX, mouseY, RAIL_X + 3, railY(i) - 2, RAIL_W - 6, 20)) {
+                g.renderTooltip(this.font, Component.literal(tiles.get(i).label()), mouseX, mouseY);
+            }
+        }
+    }
+
+    private int railCount(List<Modules.Tile> tiles) {
+        return Math.max(0, Math.min(tiles.size(), (this.height - 16 - 48 - 8) / 22));
+    }
+
+    private int railY(int i) {
+        return 48 + i * 22;
+    }
+
+    private void drawRail(GuiGraphics g, int mx, int my) {
+        Theme.panel(g, RAIL_X, 8, RAIL_W, this.height - 16);
+        boolean logoHot = Ui.inside(mx, my, RAIL_X + 6, 14, 24, 24);
+        Theme.round(g, RAIL_X + 6, 14, 24, 24, 6, logoHot ? Theme.mix(Theme.ACCENT, 0xFFFFFFFF, 0.25f) : Theme.ACCENT);
+        g.drawCenteredString(this.font, "K", RAIL_X + 18, 22, 0xFFFFFFFF);
+        List<Modules.Tile> tiles = Modules.tiles();
+        for (int i = 0; i < railCount(tiles); i++) {
+            int y = railY(i);
+            if (Ui.inside(mx, my, RAIL_X + 3, y - 2, RAIL_W - 6, 20)) {
+                Theme.round(g, RAIL_X + 3, y - 2, RAIL_W - 6, 20, 4, Theme.CARD_HOVER);
+            }
+            g.renderItem(new net.minecraft.world.item.ItemStack(tiles.get(i).icon()), RAIL_X + 10, y);
+        }
+    }
+
+    private boolean railClick(double mx, double my) {
+        if (Ui.inside(mx, my, RAIL_X + 6, 14, 24, 24)) {
+            this.minecraft.setScreen(new KubedVisualScreen());
+            return true;
+        }
+        List<Modules.Tile> tiles = Modules.tiles();
+        for (int i = 0; i < railCount(tiles); i++) {
+            if (Ui.inside(mx, my, RAIL_X + 3, railY(i) - 2, RAIL_W - 6, 20)) {
+                this.minecraft.setScreen(tiles.get(i).opener().apply(new KubedVisualScreen()));
+                return true;
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (mouseX < OFFSET) {
+            return button == 0 && railClick(mouseX, mouseY);
+        }
+        return forgeMouseClicked(mouseX - OFFSET, mouseY, button);
+    }
+
+    protected boolean forgeMouseClicked(double mouseX, double mouseY, int button) {
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return forgeMouseReleased(mouseX - OFFSET, mouseY, button);
+    }
+
+    protected boolean forgeMouseReleased(double mouseX, double mouseY, int button) {
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        return forgeMouseDragged(mouseX - OFFSET, mouseY, button, dragX, dragY);
+    }
+
+    protected boolean forgeMouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
@@ -102,7 +205,7 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
      * The new value is passed on while you type; empty or half-typed text is ignored.
      */
     protected EditBox numberBox(int x, int y, int width, String initial, boolean decimal, boolean negative, DoubleConsumer onChange) {
-        EditBox box = new EditBox(this.font, x, y, width, 16, Component.empty());
+        EditBox box = new dev.kubedvisual.KEditBox(this.font, x, y, width, 16, Component.empty());
         box.setMaxLength(10);
         String pattern = (negative ? "-?" : "") + "\\d{0,9}" + (decimal ? "(\\.\\d{0,3})?" : "");
         box.setFilter(s -> s.matches(pattern));
@@ -133,6 +236,10 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return forgeMouseScrolled(mouseX - OFFSET, mouseY, scrollX, scrollY);
+    }
+
+    protected boolean forgeMouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
             return true;
         }

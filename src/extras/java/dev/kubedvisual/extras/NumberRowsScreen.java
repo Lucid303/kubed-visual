@@ -52,7 +52,7 @@ public abstract class NumberRowsScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         if (!requested) {
             requested = true;
             requestData();
@@ -105,8 +105,8 @@ public abstract class NumberRowsScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, info, subtitle);
         for (int i = 0; i < perPage; i++) {
             int index = page * perPage + i;

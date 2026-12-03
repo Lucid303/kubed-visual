@@ -62,7 +62,7 @@ public class ModTypePickerScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         loadRows();
         boxWidth = Math.min(this.width - 20, 460);
         left = (this.width - boxWidth) / 2;
@@ -127,8 +127,8 @@ public class ModTypePickerScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.recipes(), "Pick a machine type");
         for (int i = 0; i < perPage; i++) {
             int index = page * perPage + i;

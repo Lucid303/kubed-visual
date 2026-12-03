@@ -103,7 +103,7 @@ public class TagScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         loadMembers();
         cols = Math.max(1, Math.min(22, (this.width - 20) / CELL));
         rows = Math.max(1, (this.height - gy - 40) / CELL);
@@ -191,8 +191,8 @@ public class TagScreen extends ForgeScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) {
+    public boolean forgeMouseClicked(double mouseX, double mouseY, int button) {
+        if (super.forgeMouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         int start = page * perPage();
@@ -214,8 +214,8 @@ public class TagScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, TagForgeScreen.INFO, "#" + tagId);
         g.drawString(this.font, "Click an icon to take it out of the tag (red). Green = newly added.", gx, 28, 0x888888);
         g.drawString(this.font, shown.size() + " in this tag", gx, 40, 0xAAAAAA);

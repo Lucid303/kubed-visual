@@ -132,7 +132,7 @@ public class BiomeForgeScreen extends ForgeScreen {
     // ------------------------------------------------------------ layout
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         String prev = searchBox != null ? searchBox.getValue() : lastSearch;
         loadBiomes();
         col1 = col0 + 140;
@@ -141,7 +141,7 @@ public class BiomeForgeScreen extends ForgeScreen {
         perPage = Math.max(1, (this.height - 48 - 36) / 15);
 
         forgetDynamic();
-        searchBox = new EditBox(this.font, col0, 24, 132, 18, Component.literal("Search"));
+        searchBox = new dev.kubedvisual.KEditBox(this.font, col0, 24, 132, 18, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search (@minecraft)"));
         searchBox.setValue(prev);
         searchBox.setResponder(t -> {
@@ -179,7 +179,7 @@ public class BiomeForgeScreen extends ForgeScreen {
             }).bounds(col1, 26 + i * 20, 96, 18).build());
         }
 
-        hexBox = new EditBox(this.font, wheelX - 38, wheelY + WHEEL_R + 24, 76, 16, Component.literal("Hex"));
+        hexBox = new dev.kubedvisual.KEditBox(this.font, wheelX - 38, wheelY + WHEEL_R + 24, 76, 16, Component.literal("Hex"));
         hexBox.setMaxLength(7);
         hexBox.setResponder(this::onHex);
         this.addRenderableWidget(hexBox);
@@ -199,6 +199,10 @@ public class BiomeForgeScreen extends ForgeScreen {
             }
         }).bounds(wheelX - 38, wheelY + WHEEL_R + 84, 76, 18)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Choose which mobs spawn in this biome."))).build());
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Map"),
+                b -> this.minecraft.setScreen(new BiomeMapScreen(this)))
+                .bounds(wheelX - 38, wheelY + WHEEL_R + 104, 76, 18)
+                .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("See the biomes around you as a map and pick one."))).build());
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
         updateHex();
@@ -328,8 +332,8 @@ public class BiomeForgeScreen extends ForgeScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) {
+    public boolean forgeMouseClicked(double mouseX, double mouseY, int button) {
+        if (super.forgeMouseClicked(mouseX, mouseY, button)) {
             return true;
         }
         if (button == 0) {
@@ -340,17 +344,17 @@ public class BiomeForgeScreen extends ForgeScreen {
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean forgeMouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (dragging != 0 && button == 0) {
             return wheelInput(mouseX, mouseY, false);
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.forgeMouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean forgeMouseReleased(double mouseX, double mouseY, int button) {
         dragging = 0;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.forgeMouseReleased(mouseX, mouseY, button);
     }
 
     // ------------------------------------------------------------ drawing
@@ -434,8 +438,8 @@ public class BiomeForgeScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.biome(),
                 selected == null ? "Pick a biome" : selected.toString());
 

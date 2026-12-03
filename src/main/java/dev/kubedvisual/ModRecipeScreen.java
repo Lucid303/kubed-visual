@@ -371,7 +371,7 @@ public class ModRecipeScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         boxWidth = Math.min(this.width - 20, 460);
         left = (this.width - boxWidth) / 2;
         perPage = Math.max(1, (this.height - top - 60) / ROW);
@@ -557,8 +557,8 @@ public class ModRecipeScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.forType(typeId),
                 recipeId != null ? "Editing: " + recipeId : "New (a copy of an existing recipe)");
         g.drawString(this.font, "Change what you need and press Save. Hover buttons for help.", left, 28, 0x888888);

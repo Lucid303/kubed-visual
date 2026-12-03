@@ -44,7 +44,7 @@ public class RecipeTypeChooserScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         int bw = 150;
         colLeft = this.width / 2 - bw - 14;
         colRight = this.width / 2 + 14;
@@ -64,8 +64,8 @@ public class RecipeTypeChooserScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.recipes(), "What kind of recipe?");
         int perCol = (OPTIONS.size() + 1) / 2;
         for (int i = 0; i < OPTIONS.size(); i++) {

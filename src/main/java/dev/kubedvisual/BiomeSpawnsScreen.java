@@ -82,7 +82,7 @@ public class BiomeSpawnsScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         if (!requested) {
             requested = true;
             PacketDistributor.sendToServer(new RecipeEditPayload("SPAWN_GET", biomeId.toString(), ""));
@@ -198,8 +198,8 @@ public class BiomeSpawnsScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.biome(), Names.display("biome", biomeId.toString()) + " - mobs");
         if (spawners == null) {
             g.drawCenteredString(this.font, status.isEmpty() ? "Loading..." : status, this.width / 2, 60, 0xFFFFFF);

@@ -120,7 +120,7 @@ public class HistoryScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         if (!requested) {
             requested = true;
             requestList();
@@ -259,7 +259,7 @@ public class HistoryScreen extends ForgeScreen {
     // ------------------------------------------------------------ right-click: jump to the thing that was changed
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean forgeMouseClicked(double mouseX, double mouseY, int button) {
         if (button == 1 && Ui.inside(mouseX, mouseY, left, top, listW, perPage * ROW)) {
             int index = page * perPage + (int) ((mouseY - top) / ROW);
             if (index >= 0 && index < shown.size()) {
@@ -267,7 +267,7 @@ public class HistoryScreen extends ForgeScreen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.forgeMouseClicked(mouseX, mouseY, button);
     }
 
     private void jumpTo(Row row) {
@@ -391,8 +391,8 @@ public class HistoryScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, new StationInfo.Info("History", Items.WRITABLE_BOOK, 0xFF4A4A6A),
                 "Right-click a change to open it");
 

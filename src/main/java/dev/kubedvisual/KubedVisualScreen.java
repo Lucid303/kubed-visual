@@ -2,58 +2,37 @@ package dev.kubedvisual;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The main Kubed Visual screen: an icon rail on the left and one card per module. */
 public class KubedVisualScreen extends ForgeScreen {
-    private record Tile(String label, String hint, Item icon, Function<Screen, Screen> opener) {}
-
-    private static final int RAIL_X = 8;
-    private static final int RAIL_W = 36;
     private static final int GAP = 6;
 
-    private final List<Tile> tiles = new ArrayList<>();
+    private final List<Modules.Tile> tiles = new ArrayList<>();
     private int mainX;
     private int mainW;
     private int cols;
     private int cardW;
     private int cardH;
     private int gridY;
-    private int railCount;
 
     public KubedVisualScreen() {
         super(Component.literal("Kubed Visual"), null);
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         tiles.clear();
-        tiles.add(new Tile("Recipe Forge", "Edit crafting, furnace, smithing, anvil and grindstone recipes.",
-                Items.CRAFTING_TABLE, ItemBrowserScreen::new));
-        tiles.add(new Tile("Loot Forge", "Change what blocks, mobs and chests drop.", Items.CHEST, LootBrowserScreen::new));
-        tiles.add(new Tile("Structure Forge", "Choose which biomes each structure can spawn in.",
-                Items.STRUCTURE_BLOCK, StructureForgeScreen::new));
-        tiles.add(new Tile("Biome Forge", "Change grass, leaf, water, sky and fog colors.",
-                Items.GRASS_BLOCK, BiomeForgeScreen::new));
-        tiles.add(new Tile("Biome Map", "See the biomes around you as a hex map. Click a hex to edit that biome.",
-                Items.FILLED_MAP, BiomeMapScreen::new));
-        for (ExtensionsClient.Tile t : ExtensionsClient.tiles()) {
-            tiles.add(new Tile(t.label(), t.hint(), t.icon(), t.opener()));
-        }
-        tiles.add(new Tile("History", "See every change with before and after pictures.",
-                Items.WRITABLE_BOOK, HistoryScreen::new));
+        tiles.addAll(Modules.tiles());
 
-        mainX = RAIL_X + RAIL_W + 10;
+        mainX = 10;
         mainW = this.width - mainX - 10;
         cols = mainW >= 360 ? 3 : 2;
         cardW = (mainW - GAP * (cols - 1)) / cols;
@@ -61,7 +40,6 @@ public class KubedVisualScreen extends ForgeScreen {
         gridY = 62;
         int avail = this.height - gridY - 34;
         cardH = Mth.clamp((avail - GAP * (rows - 1)) / rows, 34, 52);
-        railCount = Math.max(0, Math.min(tiles.size(), (this.height - 16 - 48 - 8) / 22));
 
         int bw = 84;
         int by = 14;
@@ -96,24 +74,8 @@ public class KubedVisualScreen extends ForgeScreen {
         return gridY + (i / cols) * (cardH + GAP);
     }
 
-    private int railY(int i) {
-        return 48 + i * 22;
-    }
-
     @Override
     protected void drawUnderWidgets(GuiGraphics g, int mx, int my) {
-        // icon rail
-        Theme.panel(g, RAIL_X, 8, RAIL_W, this.height - 16);
-        Theme.round(g, RAIL_X + 6, 14, 24, 24, 6, Theme.ACCENT);
-        g.drawCenteredString(this.font, "K", RAIL_X + 18, 22, 0xFFFFFFFF);
-        for (int i = 0; i < railCount; i++) {
-            int y = railY(i);
-            if (Ui.inside(mx, my, RAIL_X + 3, y - 2, RAIL_W - 6, 20)) {
-                Theme.round(g, RAIL_X + 3, y - 2, RAIL_W - 6, 20, 4, Theme.CARD_HOVER);
-            }
-            g.renderItem(new ItemStack(tiles.get(i).icon()), RAIL_X + 10, y);
-        }
-
         // title
         g.pose().pushPose();
         g.pose().scale(1.6f, 1.6f, 1.0f);
@@ -140,29 +102,18 @@ public class KubedVisualScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        for (int i = 0; i < railCount; i++) {
-            if (Ui.inside(mouseX, mouseY, RAIL_X + 3, railY(i) - 2, RAIL_W - 6, 20)) {
-                g.renderTooltip(this.font, Component.literal(tiles.get(i).label()), mouseX, mouseY);
-            }
-        }
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         drawStatus(g, mainX, this.height - 28, this.width - mainX - 100);
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (super.mouseClicked(mx, my, button)) {
+    public boolean forgeMouseClicked(double mx, double my, int button) {
+        if (super.forgeMouseClicked(mx, my, button)) {
             return true;
         }
         if (button != 0) {
             return false;
-        }
-        for (int i = 0; i < railCount; i++) {
-            if (Ui.inside(mx, my, RAIL_X + 3, railY(i) - 2, RAIL_W - 6, 20)) {
-                open(tiles.get(i));
-                return true;
-            }
         }
         for (int i = 0; i < tiles.size(); i++) {
             if (Ui.inside(mx, my, cardX(i), cardY(i), cardW, cardH)) {
@@ -173,7 +124,7 @@ public class KubedVisualScreen extends ForgeScreen {
         return false;
     }
 
-    private void open(Tile tile) {
+    private void open(Modules.Tile tile) {
         this.minecraft.setScreen(tile.opener().apply(this));
     }
 }

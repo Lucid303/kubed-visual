@@ -16,7 +16,7 @@ public class ConfirmResetScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         int cx = this.width / 2;
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Yes, put everything back to normal"), b -> {
             PacketDistributor.sendToServer(new RecipeEditPayload("RESET_ALL", "", ""));
@@ -36,8 +36,8 @@ public class ConfirmResetScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, new StationInfo.Info("Reset all", Items.TNT, 0xFF8A2A2A), null);
         int cx = this.width / 2;
         g.drawCenteredString(this.font, "Put EVERYTHING back to normal?", cx, 44, 0xFFFFFF);

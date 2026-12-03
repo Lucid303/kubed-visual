@@ -57,7 +57,7 @@ public class TagForgeScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         loadTags();
         String prev = searchBox != null ? searchBox.getValue() : lastFilter;
         boxWidth = Math.min(this.width - 20, 460);
@@ -73,7 +73,7 @@ public class TagForgeScreen extends ForgeScreen {
                 this.rebuildWidgets();
             }).bounds(left + i * 84, 26, 80, 20).build());
         }
-        searchBox = new EditBox(this.font, left, 50, 220, 20, Component.literal("Search"));
+        searchBox = new dev.kubedvisual.KEditBox(this.font, left, 50, 220, 20, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search tags  (try @minecraft)"));
         searchBox.setValue(prev);
         searchBox.setResponder(t -> {
@@ -139,8 +139,8 @@ public class TagForgeScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, INFO, "Add or remove items from tags");
         drawPager(g, this.width / 2, this.height - 28, page, (filtered.size() - 1) / perPage + 1);
     }

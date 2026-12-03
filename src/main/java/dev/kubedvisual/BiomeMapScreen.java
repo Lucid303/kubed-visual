@@ -16,14 +16,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * Biome Map: the biomes around the player drawn as a hex grid. Hover a hex to see the biome and where it is,
- * click it to open that biome in Biome Forge. Only chunks the game has loaded are shown.
+ * Biome Map: the biomes around the player drawn as a grid of squares. Hover a square to see the biome and where it is,
+ * click it to pick that biome in Biome Forge. Only chunks the game has loaded are shown.
  */
 public class BiomeMapScreen extends ForgeScreen {
-    private static final int[] ZOOMS = {8, 16, 32, 64};   // blocks between two hex centres
-    private static final int R = 8;                        // hex radius in pixels
-    private static final double HSP = Math.sqrt(3) * R;    // horizontal spacing
-    private static final double VSP = 1.5 * R;             // vertical spacing
+    private static final int[] ZOOMS = {4, 8, 16, 32};    // blocks per square
+    private static final int S = 12;                       // size of one square in pixels
 
     private int zoomIndex = 1;
     private int mapX;
@@ -42,14 +40,20 @@ public class BiomeMapScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         legendW = this.width >= 420 ? 150 : 0;
         mapX = 12;
         mapY = 36;
         mapW = this.width - 24 - (legendW > 0 ? legendW + 8 : 0);
         mapH = this.height - mapY - 34;
-        cols = Math.max(1, (int) ((mapW - 4) / HSP) - 1);
-        rows = Math.max(1, (int) ((mapH - 4) / VSP));
+        cols = Math.max(1, (mapW - 8) / S);
+        rows = Math.max(1, (mapH - 8) / S);
+        if (cols % 2 == 0) {
+            cols--;
+        }
+        if (rows % 2 == 0) {
+            rows--;
+        }
         legendX = mapX + mapW + 8;
         cells = new ResourceLocation[cols * rows];
         sample();
@@ -75,12 +79,12 @@ public class BiomeMapScreen extends ForgeScreen {
         }
     }
 
-    private double hexCenterX(int col, int row) {
-        return mapX + 6 + HSP / 2 + col * HSP + ((row & 1) == 1 ? HSP / 2 : 0);
+    private int cellX(int col) {
+        return mapX + (mapW - cols * S) / 2 + col * S;
     }
 
-    private double hexCenterY(int row) {
-        return mapY + 6 + R + row * VSP;
+    private int cellY(int row) {
+        return mapY + (mapH - rows * S) / 2 + row * S;
     }
 
     private void sample() {
@@ -95,8 +99,8 @@ public class BiomeMapScreen extends ForgeScreen {
         double pz = mc.player.getZ();
         for (int row = 0; row < rows; row++) {
             for (int col = 0; col < cols; col++) {
-                double offX = (col - (cols - 1) / 2.0 + ((row & 1) == 1 ? 0.5 : 0)) * step;
-                double offZ = (row - (rows - 1) / 2.0) * step * (VSP / HSP);
+                double offX = (col - (cols - 1) / 2.0) * step;
+                double offZ = (row - (rows - 1) / 2.0) * step;
                 int x = Mth.floor(px + offX);
                 int z = Mth.floor(pz + offZ);
                 ResourceLocation id = null;
@@ -131,33 +135,13 @@ public class BiomeMapScreen extends ForgeScreen {
         return 0xFF000000 | Mth.hsvToRgb(hue, sat, val);
     }
 
-    private void drawHex(GuiGraphics g, double cx, double cy, int radius, int color) {
-        double half = Math.sqrt(3) / 2 * radius;
-        for (int dy = -radius; dy <= radius; dy++) {
-            double w = Math.abs(dy) <= radius / 2.0 ? half : half * (radius - Math.abs(dy)) / (radius / 2.0);
-            int x0 = (int) Math.round(cx - w);
-            int x1 = (int) Math.round(cx + w);
-            if (x1 > x0) {
-                g.fill(x0, (int) Math.round(cy) + dy, x1, (int) Math.round(cy) + dy + 1, color);
-            }
-        }
-    }
-
     private int hoverIndex(double mx, double my) {
-        int best = -1;
-        double bestDist = (double) R * R;
-        for (int row = 0; row < rows; row++) {
-            for (int col = 0; col < cols; col++) {
-                double dx = mx - hexCenterX(col, row);
-                double dy = my - hexCenterY(row);
-                double d = dx * dx + dy * dy;
-                if (d < bestDist) {
-                    bestDist = d;
-                    best = row * cols + col;
-                }
-            }
+        int col = (int) Math.floor((mx - cellX(0)) / S);
+        int row = (int) Math.floor((my - cellY(0)) / S);
+        if (col < 0 || row < 0 || col >= cols || row >= rows) {
+            return -1;
         }
-        return best;
+        return row * cols + col;
     }
 
     @Override
@@ -169,10 +153,10 @@ public class BiomeMapScreen extends ForgeScreen {
             for (int col = 0; col < cols; col++) {
                 int index = row * cols + col;
                 ResourceLocation id = cells[index];
-                double cx = hexCenterX(col, row);
-                double cy = hexCenterY(row);
+                int cx = cellX(col);
+                int cy = cellY(row);
                 if (id == null) {
-                    drawHex(g, cx, cy, R - 1, 0xFF1A1D24);
+                    g.fill(cx + 1, cy + 1, cx + S - 1, cy + S - 1, 0xFF1A1D24);
                     continue;
                 }
                 counts.merge(id, 1, Integer::sum);
@@ -180,20 +164,19 @@ public class BiomeMapScreen extends ForgeScreen {
                 if (index == hover) {
                     color = Theme.mix(color, 0xFFFFFFFF, 0.4f);
                 }
-                drawHex(g, cx, cy, R - 1, color);
+                g.fill(cx + 1, cy + 1, cx + S - 1, cy + S - 1, color);
             }
         }
         // you are here
-        int mid = ((rows - 1) / 2) * cols + (cols - 1) / 2;
-        double px = hexCenterX(mid % cols, mid / cols);
-        double py = hexCenterY(mid / cols);
-        Theme.round(g, (int) px - 2, (int) py - 2, 4, 4, 2, 0xFFFFFFFF);
+        int midCol = (cols - 1) / 2;
+        int midRow = (rows - 1) / 2;
+        Ui.outline(g, cellX(midCol), cellY(midRow), S, S, 0xFFFFFFFF);
 
         // legend
         if (legendW > 0) {
             Theme.panel(g, legendX, mapY - 4, legendW, mapH + 8);
             g.drawString(this.font, "Biomes in view", legendX + 8, mapY + 4, Theme.TEXT, false);
-            g.drawString(this.font, "1 hex = " + ZOOMS[zoomIndex] + " blocks", legendX + 8, mapY + 16, Theme.MUTED, false);
+            g.drawString(this.font, "1 square = " + ZOOMS[zoomIndex] + " blocks", legendX + 8, mapY + 16, Theme.MUTED, false);
             List<Map.Entry<ResourceLocation, Integer>> sorted = new ArrayList<>(counts.entrySet());
             sorted.sort((a, b) -> b.getValue() - a.getValue());
             int y = mapY + 34;
@@ -210,12 +193,12 @@ public class BiomeMapScreen extends ForgeScreen {
             }
         }
         g.drawString(this.font, "Biome Map", 12, 12, Theme.TEXT, false);
-        g.drawString(this.font, "Click a hex to edit that biome. White dot = you.", 12, 24, Theme.MUTED, false);
+        g.drawString(this.font, "Click a square to pick that biome. White outline = you.", 12, 24, Theme.MUTED, false);
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         int hover = hoverIndex(mouseX, mouseY);
         if (hover >= 0 && cells[hover] != null) {
             ResourceLocation id = cells[hover];
@@ -228,14 +211,15 @@ public class BiomeMapScreen extends ForgeScreen {
     }
 
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (super.mouseClicked(mx, my, button)) {
+    public boolean forgeMouseClicked(double mx, double my, int button) {
+        if (super.forgeMouseClicked(mx, my, button)) {
             return true;
         }
         if (button == 0) {
             int hover = hoverIndex(mx, my);
             if (hover >= 0 && cells[hover] != null) {
-                this.minecraft.setScreen(new BiomeForgeScreen(this, cells[hover]));
+                Screen target = this.parent instanceof BiomeForgeScreen bf ? bf.parent : this.parent;
+                this.minecraft.setScreen(new BiomeForgeScreen(target, cells[hover]));
                 return true;
             }
         }

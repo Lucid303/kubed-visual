@@ -30,7 +30,7 @@ public class ConfirmScreen extends ForgeScreen {
     }
 
     @Override
-    protected void init() {
+    protected void forgeInit() {
         int cx = this.width / 2;
         int y = 60 + lines.size() * 12 + 14;
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(confirmLabel), b -> {
@@ -50,8 +50,8 @@ public class ConfirmScreen extends ForgeScreen {
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+    public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, new StationInfo.Info(title, icon == null ? Items.TNT : icon, color), null);
         int cx = this.width / 2;
         g.drawCenteredString(this.font, title + "?", cx, 40, 0xFFFFFF);
