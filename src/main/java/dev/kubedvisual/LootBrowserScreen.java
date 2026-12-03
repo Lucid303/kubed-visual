@@ -60,7 +60,7 @@ public class LootBrowserScreen extends ForgeScreen {
         for (int i = 0; i < CATEGORIES.length; i++) {
             final String cat = CATEGORIES[i];
             String label = cat.equals(category) ? "[" + CATEGORY_LABELS[i] + "]" : CATEGORY_LABELS[i];
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal(label), b -> {
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(label), b -> {
                 category = cat;
                 page = 0;
                 applyFilter(searchBox.getValue());
@@ -83,7 +83,7 @@ public class LootBrowserScreen extends ForgeScreen {
         applyFilter(prev);
         buildList();
 
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
         addPager(this.width / 2, this.height - 28, () -> changePage(-1), () -> changePage(1));
     }

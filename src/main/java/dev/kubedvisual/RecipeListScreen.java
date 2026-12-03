@@ -81,32 +81,32 @@ public class RecipeListScreen extends ForgeScreen {
             int bx = left + boxWidth - 128;
             if (row.holder() != null) {
                 final RecipeHolder<?> holder = row.holder();
-                this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Edit"), b -> edit(holder))
+                this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Edit"), b -> edit(holder))
                         .bounds(bx, y + 2, 60, 20).tooltip(Tooltip.create(Component.literal("Change this recipe."))).build());
-                this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Remove"), b -> remove(holder))
+                this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Remove"), b -> remove(holder))
                         .bounds(bx + 64, y + 2, 60, 20)
                         .tooltip(Tooltip.create(Component.literal("Turn this recipe off. You can undo it."))).build());
-                this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Undo my changes"), b -> restore(holder))
+                this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Undo my changes"), b -> restore(holder))
                         .bounds(bx, y + 26, 124, 20)
                         .tooltip(Tooltip.create(Component.literal("Put the original recipe back."))).build());
             } else {
                 final RecipeData.StationRef ref = row.station();
                 final String entryId = ref.entry().get("id").getAsString();
-                this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Edit"), b ->
+                this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Edit"), b ->
                         this.minecraft.setScreen(new GridEditorScreen(this, ref.entry(), entryId, null,
                                 "kubedvisual:" + ref.station())))
                         .bounds(bx, y + 2, 60, 20).build());
-                this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Remove"), b -> {
+                this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Remove"), b -> {
                     PacketDistributor.sendToServer(new RecipeEditPayload("STATION_REMOVE", ref.station(), entryId));
                     status = "Removing...";
                 }).bounds(bx + 64, y + 2, 60, 20).build());
             }
         }
 
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Add new recipe"), b ->
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add new recipe"), b ->
                 this.minecraft.setScreen(new RecipeTypeChooserScreen(this, key.toString())))
                 .bounds(left, this.height - 28, 110, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
         addPager(this.width / 2, this.height - 28, () -> changePage(-1), () -> changePage(1));
     }

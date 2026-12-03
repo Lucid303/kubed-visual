@@ -99,7 +99,7 @@ public class BiomeSpawnsScreen extends ForgeScreen {
             }
             int y = top + i * ROW;
             switch (rows.get(index)) {
-                case Header h -> this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Add mob"), b -> {
+                case Header h -> this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add mob"), b -> {
                     List<String> ids = new ArrayList<>();
                     BuiltInRegistries.ENTITY_TYPE.stream().filter(EntityType::canSummon)
                             .forEach(t -> ids.add(BuiltInRegistries.ENTITY_TYPE.getKey(t).toString()));
@@ -122,7 +122,7 @@ public class BiomeSpawnsScreen extends ForgeScreen {
                             v -> o.addProperty("minCount", (int) Math.max(1, Math.min(64, v))));
                     numberBox(left + 328, y + 3, 30, o.has("maxCount") ? o.get("maxCount").getAsString() : "1", false, false,
                             v -> o.addProperty("maxCount", (int) Math.max(1, Math.min(64, v))));
-                    this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("X"), b -> {
+                    this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("X"), b -> {
                         list(en.category()).remove(o);
                         changed();
                     }).bounds(left + 364, y + 3, 18, 16).tooltip(Tooltip.create(Component.literal("Stop this mob spawning here."))).build());
@@ -131,14 +131,14 @@ public class BiomeSpawnsScreen extends ForgeScreen {
         }
 
         int by = this.height - 28;
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Save"), b -> save())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> save())
                 .bounds(left, by, 70, 20).tooltip(Tooltip.create(Component.literal(
                         "Apply to the game. You must leave and re-enter the world."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Restore"), b -> {
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Restore"), b -> {
             PacketDistributor.sendToServer(new RecipeEditPayload("SPAWN_RESTORE", biomeId.toString(), ""));
             status = "Putting the original back...";
         }).bounds(left + 74, by, 70, 20).tooltip(Tooltip.create(Component.literal("Put the original spawns back."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, by, 70, 20).build());
         addPager(this.width - 144, by, () -> changePage(-1), () -> changePage(1));
     }

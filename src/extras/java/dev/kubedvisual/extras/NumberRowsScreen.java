@@ -73,19 +73,19 @@ public abstract class NumberRowsScreen extends ForgeScreen {
                         v -> row.set().accept((int) Math.max(row.min(), Math.min(row.max(), v))));
             } else {
                 final ButtonRow row = buttonRows.get(index - numberRows.size());
-                this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal(row.button()), b -> row.action().run())
+                this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(row.button()), b -> row.action().run())
                         .bounds(left + 330, y + 1, 70, 18).tooltip(Tooltip.create(Component.literal(row.tip()))).build());
             }
         }
 
         int by = this.height - 28;
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Save"), b -> sendSave())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> sendSave())
                 .bounds(left, by, 70, 20)
                 .tooltip(Tooltip.create(Component.literal("Apply to the game. You must leave and re-enter the world."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Restore"), b -> sendRestore())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Restore"), b -> sendRestore())
                 .bounds(left + 74, by, 70, 20)
                 .tooltip(Tooltip.create(Component.literal("Put the original values back."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, by, 70, 20).build());
         addPager(this.width - 144, by, () -> changePage(-1), () -> changePage(1));
     }

@@ -66,7 +66,7 @@ public class KubedVisualScreen extends ForgeScreen {
         int bw = 84;
         int by = 14;
         int right = this.width - 10;
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Reset all"),
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Reset all"),
                 b -> this.minecraft.setScreen(new ConfirmScreen(this, "Reset all", Items.TNT, 0xFF8A2A2A,
                         java.util.List.of("This removes every change you made: recipes, loot, tags, colours,",
                                 "structures, enchantments and world generation.",
@@ -74,17 +74,17 @@ public class KubedVisualScreen extends ForgeScreen {
                         "Yes, put everything back to normal", "RESET_ALL")))
                 .bounds(right - bw, by, bw, 18).tooltip(Tooltip.create(Component.literal(
                         "Undo every change and put everything back to normal. A backup is saved first."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Pack Export"), b -> {
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Pack Export"), b -> {
             PacketDistributor.sendToServer(new RecipeEditPayload("EXPORT_PACK", "", ""));
             status = "Exporting...";
         }).bounds(right - bw * 2 - 4, by, bw, 18).tooltip(Tooltip.create(Component.literal(
                 "Bundle every change into one zip file you can share with your modpack."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("KubeJS Export"), b -> {
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("KubeJS Export"), b -> {
             PacketDistributor.sendToServer(new RecipeEditPayload("EXPORT_KUBEJS", "", ""));
             status = "Writing KubeJS files...";
         }).bounds(right - bw * 3 - 8, by, bw, 18).tooltip(Tooltip.create(Component.literal(
                 "Write your recipe changes as a KubeJS script, and your loot / tag changes into kubejs/data."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Close"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Close"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
     }
 

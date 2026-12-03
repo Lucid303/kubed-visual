@@ -33,11 +33,11 @@ public class ConfirmScreen extends ForgeScreen {
     protected void init() {
         int cx = this.width / 2;
         int y = 60 + lines.size() * 12 + 14;
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal(confirmLabel), b -> {
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(confirmLabel), b -> {
             PacketDistributor.sendToServer(new RecipeEditPayload(action, "", ""));
             status = "Working...";
         }).bounds(cx - 120, y, 240, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Cancel"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Cancel"), b -> this.onClose())
                 .bounds(cx - 120, y + 26, 240, 20).build());
     }
 

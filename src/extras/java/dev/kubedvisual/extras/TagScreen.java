@@ -110,16 +110,16 @@ public class TagScreen extends ForgeScreen {
         gx = (this.width - cols * CELL) / 2;
 
         int by = this.height - 28;
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Add"), b -> addMember())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add"), b -> addMember())
                 .bounds(gx, by, 56, 20).tooltip(Tooltip.create(Component.literal("Put another one into this tag."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Apply"), b -> apply())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Apply"), b -> apply())
                 .bounds(gx + 60, by, 56, 20).tooltip(Tooltip.create(Component.literal("Save your changes to the game."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Restore"), b -> {
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Restore"), b -> {
             PacketDistributor.sendToServer(new RecipeEditPayload("TAG_RESTORE", registry + "|" + tagId, ""));
             added.clear();
             removed.clear();
         }).bounds(gx + 120, by, 56, 20).tooltip(Tooltip.create(Component.literal("Put the original tag back."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, by, 70, 20).build());
         addPager(this.width / 2 + 40, by, () -> changePage(-1), () -> changePage(1));
     }

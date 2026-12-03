@@ -165,14 +165,14 @@ public class BiomeForgeScreen extends ForgeScreen {
             }
         }
         buildList();
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("<"), b -> changePage(-1))
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("<"), b -> changePage(-1))
                 .bounds(col0, this.height - 28, 24, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal(">"), b -> changePage(1))
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(">"), b -> changePage(1))
                 .bounds(col0 + 108, this.height - 28, 24, 20).build());
 
         for (int i = 0; i < 6; i++) {
             final int which = i;
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal((slot == i ? "> " : "") + LABELS[i]), b -> {
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal((slot == i ? "> " : "") + LABELS[i]), b -> {
                 slot = which;
                 loadSlot();
                 this.rebuildWidgets();
@@ -183,15 +183,15 @@ public class BiomeForgeScreen extends ForgeScreen {
         hexBox.setMaxLength(7);
         hexBox.setResponder(this::onHex);
         this.addRenderableWidget(hexBox);
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Apply"), b -> apply())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Apply"), b -> apply())
                 .bounds(wheelX - 38, wheelY + WHEEL_R + 44, 76, 18).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Reset biome"), b -> {
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Reset biome"), b -> {
             if (selected != null) {
                 PacketDistributor.sendToServer(new RecipeEditPayload("BIOME_RESET", selected.toString(), ""));
                 status = "Resetting...";
             }
         }).bounds(wheelX - 38, wheelY + WHEEL_R + 64, 76, 18).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Mobs"), b -> {
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Mobs"), b -> {
             if (selected == null) {
                 status = "Pick a biome on the left first.";
             } else {
@@ -199,7 +199,7 @@ public class BiomeForgeScreen extends ForgeScreen {
             }
         }).bounds(wheelX - 38, wheelY + WHEEL_R + 84, 76, 18)
                 .tooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Choose which mobs spawn in this biome."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
         updateHex();
     }

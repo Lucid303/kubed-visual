@@ -7,14 +7,14 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 
-/** A flat, rounded button in the Kubed Visual style. Used like dev.kubedvisual.KButton.builder(...). */
+/** A flat, rounded button in the Kubed Visual style. Used like dev.kubedvisual.KButton.of(...). */
 public class KButton extends Button {
 
     protected KButton(int x, int y, int w, int h, Component message, Button.OnPress onPress) {
         super(x, y, w, h, message, onPress, Button.DEFAULT_NARRATION);
     }
 
-    public static Builder builder(Component message, Button.OnPress onPress) {
+    public static Builder of(Component message, Button.OnPress onPress) {
         return new Builder(message, onPress);
     }
 

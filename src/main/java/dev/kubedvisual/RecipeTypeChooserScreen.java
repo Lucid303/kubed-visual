@@ -53,13 +53,13 @@ public class RecipeTypeChooserScreen extends ForgeScreen {
             final Option option = OPTIONS.get(i);
             int x = i < perCol ? colLeft : colRight;
             int y = top + (i % perCol) * stepY;
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal(option.label()), b ->
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(option.label()), b ->
                     this.minecraft.setScreen(option.type().equals("other")
                             ? new ModListScreen(this, presetResult, parent)
                             : new GridEditorScreen(this, null, null, presetResult, option.type(), parent)))
                     .bounds(x, y, bw, 20).tooltip(Tooltip.create(Component.literal(option.hint()))).build());
         }
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
     }
 

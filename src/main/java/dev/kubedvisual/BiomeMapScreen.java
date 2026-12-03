@@ -54,11 +54,11 @@ public class BiomeMapScreen extends ForgeScreen {
         cells = new ResourceLocation[cols * rows];
         sample();
 
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("-"), b -> zoom(1))
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("-"), b -> zoom(1))
                 .bounds(mapX, this.height - 28, 22, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("+"), b -> zoom(-1))
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("+"), b -> zoom(-1))
                 .bounds(mapX + 26, this.height - 28, 22, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
     }
 

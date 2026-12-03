@@ -83,11 +83,11 @@ public class StructureBiomesScreen extends ForgeScreen {
                 "Put the original biomes back."};
         for (int i = 0; i < 4; i++) {
             final int which = i;
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal(labels[i]), b -> bottomButton(which))
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(labels[i]), b -> bottomButton(which))
                     .bounds(left + i * 76, by, 72, 20)
                     .tooltip(Tooltip.create(Component.literal(tips[i]))).build());
         }
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, by, 70, 20).build());
         addPager(this.width / 2, this.height - 52, () -> changePage(-1), () -> changePage(1));
     }

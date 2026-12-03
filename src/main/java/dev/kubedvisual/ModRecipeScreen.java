@@ -386,24 +386,24 @@ public class ModRecipeScreen extends ForgeScreen {
             switch (rows.get(index)) {
                 case Header h -> {
                     if (h.add() != null) {
-                        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Add"), b -> h.add().run())
+                        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add"), b -> h.add().run())
                                 .bounds(left + 200, y + 2, 50, 16).tooltip(tip("Add another item to this list.")).build());
                     }
                     if (h.addFluid() != null) {
-                        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Add fluid"), b -> h.addFluid().run())
+                        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add fluid"), b -> h.addFluid().run())
                                 .bounds(left + 254, y + 2, 64, 16)
                                 .tooltip(tip("Add a fluid, like water or lava. Then pick the fluid and set how many mB.")).build());
                     }
                 }
                 case SlotRow s -> addSlotButtons(s, y);
                 case NumRow n -> addNumButtons(n, y);
-                case ToggleRow t -> this.addRenderableWidget(dev.kubedvisual.KButton.builder(
+                case ToggleRow t -> this.addRenderableWidget(dev.kubedvisual.KButton.of(
                         Component.literal(t.owner().get(t.key()).getAsBoolean() ? "On" : "Off"), b -> {
                             boolean now = t.owner().get(t.key()).getAsBoolean();
                             t.owner().addProperty(t.key(), !now);
                             b.setMessage(Component.literal(!now ? "On" : "Off"));
                         }).bounds(left + 200, y + 2, 60, 16).build());
-                case CycleRow c -> this.addRenderableWidget(dev.kubedvisual.KButton.builder(
+                case CycleRow c -> this.addRenderableWidget(dev.kubedvisual.KButton.of(
                         Component.literal(c.owner().get(c.key()).getAsString()), b -> {
                             int at = c.options().indexOf(c.owner().get(c.key()).getAsString());
                             String next = c.options().get((at + 1) % c.options().size());
@@ -415,12 +415,12 @@ public class ModRecipeScreen extends ForgeScreen {
         }
 
         int by = this.height - 28;
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Save"), b -> save())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> save())
                 .bounds(left, by, 70, 20).tooltip(tip("Apply your changes to the game.")).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Text"), b -> openText())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Text"), b -> openText())
                 .bounds(left + 74, by, 70, 20)
                 .tooltip(tip("Advanced: edit the recipe as text.")).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, by, 70, 20).build());
         addPager(this.width - 144, by, () -> changePage(-1), () -> changePage(1));
     }
@@ -430,16 +430,16 @@ public class ModRecipeScreen extends ForgeScreen {
         boolean fluid = o.has("fluid") || o.has("fluid_tag");
         boolean ingredientLike = (o.has("item") || o.has("tag")) && !fluid;
         if (fluid) {
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Fluid"), b ->
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Fluid"), b ->
                     this.minecraft.setScreen(new IdPickerScreen(this, "Pick a fluid", fluidIds(), id -> setFluid(o, id))))
                     .bounds(left + 140, y + 2, 38, 16).tooltip(tip("Change the fluid.")).build());
         } else {
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Item"), b ->
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Item"), b ->
                     this.minecraft.setScreen(new ItemPickerScreen(this, "Pick the item", false, id -> setItem(o, id))))
                     .bounds(left + 140, y + 2, 38, 16).tooltip(tip("Change the item.")).build());
         }
         if (ingredientLike) {
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Tag"), b ->
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Tag"), b ->
                     this.minecraft.setScreen(new IdPickerScreen(this, "Pick an item tag", itemTagIds(), id -> setTag(o, id))))
                     .bounds(left + 180, y + 2, 28, 16)
                     .tooltip(tip("Use a tag (like planks) so any item in the tag works.")).build());
@@ -463,7 +463,7 @@ public class ModRecipeScreen extends ForgeScreen {
                     v -> chanceHolder.addProperty("chance", Math.max(0.0, Math.min(1.0, v))));
         }
         if (s.remove() != null) {
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("X"), b -> s.remove().run())
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("X"), b -> s.remove().run())
                     .bounds(left + 352, y + 2, 18, 16).tooltip(tip("Remove this one from the list.")).build());
         }
     }

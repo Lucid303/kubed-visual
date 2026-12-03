@@ -138,7 +138,7 @@ public class HistoryScreen extends ForgeScreen {
         int gap = 3;
         int bw = Math.max(40, (this.width - 16 - gap * (total - 1)) / total);
         int fx = 8;
-        Button all = dev.kubedvisual.KButton.builder(Component.literal(filter.isEmpty() ? "[All]" : "All"), b -> {
+        Button all = dev.kubedvisual.KButton.of(Component.literal(filter.isEmpty() ? "[All]" : "All"), b -> {
             filter.clear();
             filtersChanged();
         }).bounds(fx, 24, bw, 16).tooltip(Tooltip.create(Component.literal("Show every forge."))).build();
@@ -146,7 +146,7 @@ public class HistoryScreen extends ForgeScreen {
         filterButtons.put("all", all);
         for (int i = 0; i < FILTER_KEYS.length; i++) {
             final String key = FILTER_KEYS[i];
-            Button b = dev.kubedvisual.KButton.builder(Component.literal(filter.contains(key) ? "[" + FILTER_LABELS[i] + "]" : FILTER_LABELS[i]),
+            Button b = dev.kubedvisual.KButton.of(Component.literal(filter.contains(key) ? "[" + FILTER_LABELS[i] + "]" : FILTER_LABELS[i]),
                     x -> {
                         if (!filter.add(key)) {
                             filter.remove(key);
@@ -168,28 +168,28 @@ public class HistoryScreen extends ForgeScreen {
                     && (selectedRow.action().equals("SAVE") || selectedRow.action().equals("DISABLE")
                     || selectedRow.action().equals("RESTORE"));
             if (undo != null) {
-                this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Undo"), b ->
+                this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Undo"), b ->
                         PacketDistributor.sendToServer(new RecipeEditPayload(undo, undoId(selectedRow), "")))
                         .bounds(panelX, by, 60, 20)
                         .tooltip(Tooltip.create(Component.literal("Put the original back."))).build());
             }
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Delete"), b -> {
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Delete"), b -> {
                 PacketDistributor.sendToServer(new RecipeEditPayload("HISTORY_DELETE", Long.toString(selectedRow.seq()), ""));
                 selectedRow = null;
                 this.rebuildWidgets();
             }).bounds(panelX + 128, by, 60, 20)
                     .tooltip(Tooltip.create(Component.literal("Remove this entry from the history list (the change itself stays)."))).build());
             if (recipeRow) {
-                this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Redo"), b ->
+                this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Redo"), b ->
                         PacketDistributor.sendToServer(new RecipeEditPayload("REAPPLY", "", Long.toString(selectedRow.seq()))))
                         .bounds(panelX + 64, by, 60, 20)
                         .tooltip(Tooltip.create(Component.literal("Do this change again."))).build());
             }
         }
 
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Delete all"), b ->
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Delete all"), b ->
                 this.minecraft.setScreen(new ConfirmScreen(this, "Delete all history", Items.TNT, 0xFF8A2A2A,
                         java.util.List.of("This clears the whole history list.",
                                 "The changes themselves stay as they are."),

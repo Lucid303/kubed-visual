@@ -61,7 +61,7 @@ public class StructureForgeScreen extends ForgeScreen {
         applyFilter(prev);
         buildList();
 
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
         addPager(this.width / 2, this.height - 28, () -> changePage(-1), () -> changePage(1));
     }

@@ -55,10 +55,10 @@ public class ItemPickerScreen extends ForgeScreen {
         this.addRenderableWidget(searchBox);
         this.setInitialFocus(searchBox);
 
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
         if (blocksOnly) {
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Air (remove)"), b -> choose("minecraft:air"))
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Air (remove)"), b -> choose("minecraft:air"))
                     .bounds(10, this.height - 28, 90, 20).build());
         }
         addPager(Math.max(260, this.width / 2), this.height - 28, () -> changePage(-1), () -> changePage(1));

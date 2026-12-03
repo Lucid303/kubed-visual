@@ -18,12 +18,12 @@ public class ConfirmResetScreen extends ForgeScreen {
     @Override
     protected void init() {
         int cx = this.width / 2;
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Yes, put everything back to normal"), b -> {
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Yes, put everything back to normal"), b -> {
             PacketDistributor.sendToServer(new RecipeEditPayload("RESET_ALL", "", ""));
             status = "Resetting...";
         }).bounds(cx - 120, 110, 240, 20).tooltip(Tooltip.create(Component.literal(
                 "Removes every change made with Kubed Visual. A backup zip is saved first."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Cancel"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Cancel"), b -> this.onClose())
                 .bounds(cx - 120, 136, 240, 20).build());
     }
 

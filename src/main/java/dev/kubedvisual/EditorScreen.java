@@ -56,9 +56,9 @@ public class EditorScreen extends ForgeScreen {
         jsonBox.setValue(prevJson);
         this.addRenderableWidget(jsonBox);
 
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Save"), b -> save())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> save())
                 .bounds(left, this.height - 28, 90, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
     }
 

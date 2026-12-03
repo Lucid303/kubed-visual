@@ -508,23 +508,23 @@ public class GridEditorScreen extends ForgeScreen {
         int belowY = gridY + 3 * STEP + 6;
         shapeButton = null;
         if (layout == Layout.CRAFTING) {
-            shapeButton = dev.kubedvisual.KButton.builder(Component.literal(shaped ? "Shaped" : "Shapeless"), b -> toggleShape())
+            shapeButton = dev.kubedvisual.KButton.of(Component.literal(shaped ? "Shaped" : "Shapeless"), b -> toggleShape())
                     .bounds(gridX, belowY, 90, 20)
                     .tooltip(Tooltip.create(Component.literal(
                             "Shaped: the items must be in this exact layout. Shapeless: any layout works."))).build();
             this.addRenderableWidget(shapeButton);
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Keep"), b -> toggleKeep())
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Keep"), b -> toggleKeep())
                     .bounds(gridX + 94, belowY, 40, 20)
                     .tooltip(Tooltip.create(Component.literal(
                             "Select a square, then press Keep: that item is NOT used up when crafting "
                                     + "(for example an axe). A green K marks it."))).build());
         }
         if (layout == Layout.MECHANICAL) {
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Size " + gridSize + "x" + gridSize),
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Size " + gridSize + "x" + gridSize),
                     b -> resizeGrid(gridSize >= 6 ? 3 : gridSize + 1))
                     .bounds(resX - 10, resY + 44, 60, 18)
                     .tooltip(Tooltip.create(Component.literal("Change how big the crafting grid is (3x3 up to 6x6)."))).build());
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal(mirror ? "Mirror on" : "Mirror off"), b -> {
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(mirror ? "Mirror on" : "Mirror off"), b -> {
                 mirror = !mirror;
                 b.setMessage(Component.literal(mirror ? "Mirror on" : "Mirror off"));
             }).bounds(resX - 10, resY + 64, 60, 18)
@@ -537,7 +537,7 @@ public class GridEditorScreen extends ForgeScreen {
                     v -> experience = (float) Math.max(0, Math.min(100, v)));
         }
         if (isPair()) {
-            this.addRenderableWidget(dev.kubedvisual.KButton.builder(
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(
                     Component.literal(blockMode ? "Mode: Block it" : "Mode: Make an item"), b -> {
                         blockMode = !blockMode;
                         this.rebuildWidgets();
@@ -558,9 +558,9 @@ public class GridEditorScreen extends ForgeScreen {
                     v -> resultCount = (int) Math.max(1, Math.min(64, v)));
         }
 
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Save"), b -> save())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> save())
                 .bounds(gridX, this.height - 28, 64, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> this.onClose())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
         addPager(Math.max(pickX + 62, pickX + pickCols * CELL / 2), this.height - 28,
                 () -> changePage(-1), () -> changePage(1));

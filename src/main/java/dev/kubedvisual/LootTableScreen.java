@@ -261,17 +261,17 @@ public class LootTableScreen extends ForgeScreen {
         }
 
         int by = this.height - 28;
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Add pool"), b -> bottomButton(0))
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add pool"), b -> bottomButton(0))
                 .bounds(left, by, 62, 20).tooltip(tip("Add a new group of drops (a pool).")).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Save"), b -> bottomButton(1))
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> bottomButton(1))
                 .bounds(left + 66, by, 62, 20).tooltip(tip("Apply your changes to the game.")).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal(isDisabled() ? "Enable" : "Disable"), b -> bottomButton(2))
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(isDisabled() ? "Enable" : "Disable"), b -> bottomButton(2))
                 .bounds(left + 132, by, 62, 20)
                 .tooltip(tip(isDisabled() ? "Turn the drops back on." : "Turn this table off so it drops nothing.")).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Restore"), b -> bottomButton(3))
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Restore"), b -> bottomButton(3))
                 .bounds(left + 198, by, 62, 20)
                 .tooltip(tip("Throw away unsaved changes and put the original table back.")).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Back"), b -> bottomButton(4))
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> bottomButton(4))
                 .bounds(this.width - 78, by, 70, 20).build());
         addPager(this.width - 144, this.height - 28, () -> changePage(-1), () -> changePage(1));
     }
@@ -283,7 +283,7 @@ public class LootTableScreen extends ForgeScreen {
             pool(p).addProperty("rolls", (int) Math.max(0, Math.min(100, v)));
             unsaved = true;
         });
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Add item"), b ->
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add item"), b ->
                 this.minecraft.setScreen(new ItemPickerScreen(this, "Add an item", false, id -> {
                     JsonObject e = new JsonObject();
                     e.addProperty("type", "minecraft:item");
@@ -291,14 +291,14 @@ public class LootTableScreen extends ForgeScreen {
                     entries(p).add(e);
                     changed();
                 }))).bounds(left + 180, y + 2, 64, 16).tooltip(tip("Add an item this pool can drop.")).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Remove pool"), b -> {
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Remove pool"), b -> {
             pools().remove(p);
             changed();
         }).bounds(left + 248, y + 2, 80, 16).tooltip(tip("Delete this whole pool and all its items.")).build());
     }
 
     private void addEntryButtons(int p, int e, int y) {
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("Item"), b ->
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Item"), b ->
                 this.minecraft.setScreen(new ItemPickerScreen(this, "Pick the item", false, id -> {
                     JsonObject entry = entry(p, e);
                     entry.addProperty("type", "minecraft:item");
@@ -324,7 +324,7 @@ public class LootTableScreen extends ForgeScreen {
             setCountRange(entry, Math.min(r[0] < 0 ? max : r[0], max), max);
             unsaved = true;
         });
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("X"), b -> {
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("X"), b -> {
             entries(p).remove(e);
             changed();
         }).bounds(left + 356, y + 2, 18, 16).tooltip(tip("Remove this item from the drops.")).build());

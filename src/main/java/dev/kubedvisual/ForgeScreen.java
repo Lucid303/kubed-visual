@@ -145,9 +145,9 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
 
     /** "<" and ">" buttons with enough room between them for the page text. */
     protected void addPager(int centerX, int y, Runnable prev, Runnable next) {
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal("<"), b -> prev.run())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("<"), b -> prev.run())
                 .bounds(centerX - 62, y, 22, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.builder(Component.literal(">"), b -> next.run())
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(">"), b -> next.run())
                 .bounds(centerX + 40, y, 22, 20).build());
     }
 
