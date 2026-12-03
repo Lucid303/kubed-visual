@@ -1,0 +1,34 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="kubedvisual"
+version="0.1.0"
+displayName="Kubed Visual"
+description='''
+Kubed Visual: a visual, no-code editor for KubeJS-style modpack changes, made in game.
+Modules: Recipe Forge, Loot Forge, Structure Forge, Biome Forge, Biome Map, Tag / Enchantment / World Gen Forge, History.
+Exports your changes as KubeJS scripts and data.
+'''
+
+[[dependencies.kubedvisual]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.kubedvisual]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.kubedvisual]]
+modId="kubejs"
+type="required"
+versionRange="[2101.7,)"
+ordering="AFTER"
+side="BOTH"
