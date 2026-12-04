@@ -4,7 +4,7 @@ license="MIT"
 
 [[mods]]
 modId="kubedvisual"
-version="0.1.5"
+version="0.1.7"
 displayName="Kubed Visual"
 description='''
 Kubed Visual: a visual, no-code editor for KubeJS-style modpack changes, made in game.

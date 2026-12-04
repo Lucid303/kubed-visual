@@ -16,12 +16,11 @@ repositories {
     maven { url = 'https://maven.terraformersmc.com/' }
 }
 
-// Optional parts. Each one is only compiled when asked for with -P<name>; the GitHub build tries all of
-// them together and falls back to fewer if something cannot be built.
-if (project.hasProperty('extras')) {
-    // Tag Forge, Enchantment Forge, World Gen Forge
-    sourceSets.main.java.srcDir 'src/extras/java'
-}
+// Tag Forge, Enchantment Forge and World Gen Forge are always part of the mod.
+sourceSets.main.java.srcDir 'src/extras/java'
+
+// JEI and EMI support are optional: only compiled when asked for with -P<name>. The GitHub build tries both
+// and falls back to leaving them out if they cannot be built.
 if (project.hasProperty('jei')) {
     // shows custom anvil recipes in JEI
     sourceSets.main.java.srcDir 'src/jei/java'

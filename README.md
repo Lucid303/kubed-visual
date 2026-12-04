@@ -1,4 +1,4 @@
-# Kubed Visual (version 0.1.5)
+# Kubed Visual (version 0.1.7)
 
 A visual, no-code editor for modpack changes, made in game. NeoForge 1.21.1 (NeoForge 21.1.262), **needs KubeJS installed**.
 Press LEFT ALT in a creative world to open the hub (change the key in Controls > Kubed Visual).
@@ -22,8 +22,8 @@ Kubed Visual is the successor of World Forge: same forges, new look, KubeJS expo
 Pack Export puts a zip in `<game folder>/kubedvisual-exports/`.
 
 ## Build
-GitHub Actions builds it on every push (Actions tab). Push a tag like `v0.1.5` to publish the jar on the Releases page.
-The build tries to include everything (extra forges + JEI + EMI) and falls back to less if a part cannot be built;
+GitHub Actions builds it on every push (Actions tab). Push a tag like `v0.1.7` to publish the jar on the Releases page.
+Tag Forge, Enchantment Forge and World Gen Forge are always built in. JEI and EMI support are left out if they cannot be built;
 the line "BUILD RESULT: ..." in the build log says which one you got.
 
 MIT licensed.

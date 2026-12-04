@@ -1,8 +1,12 @@
 package dev.kubedvisual;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -15,10 +19,12 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipe;
+import com.mojang.serialization.JsonOps;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Shows every recipe (and custom anvil / grindstone combination) for one item, with Edit / Remove buttons. */
@@ -39,6 +45,8 @@ public class RecipeListScreen extends ForgeScreen {
     private int seenStationVersion = -1;
     private String awaitingId = null;
     private ItemStack hoverStack = ItemStack.EMPTY;
+    private Component hoverText = null;
+    private final Map<ResourceLocation, List<Fluid>> fluidCache = new HashMap<>();
 
     public RecipeListScreen(Screen parent, ResourceLocation key, ItemStack stack) {
         super(Component.literal("Recipes"), parent);
@@ -189,6 +197,7 @@ public class RecipeListScreen extends ForgeScreen {
     public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.forgeRender(g, mouseX, mouseY, partialTick);
         hoverStack = ItemStack.EMPTY;
+        hoverText = null;
         StationInfo.banner(g, this.font, this.width, StationInfo.recipes(), "Recipes for one item");
 
         g.renderItem(stack, left, 25);
@@ -217,6 +226,8 @@ public class RecipeListScreen extends ForgeScreen {
         drawStatus(g, left, this.height - 62, boxWidth);
         if (!hoverStack.isEmpty()) {
             g.renderTooltip(this.font, hoverStack.getHoverName(), mouseX, mouseY);
+        } else if (hoverText != null) {
+            g.renderTooltip(this.font, hoverText, mouseX, mouseY);
         }
     }
 
@@ -268,6 +279,59 @@ public class RecipeListScreen extends ForgeScreen {
         g.drawString(this.font, info.name(), textX + 20, y + 33, 0xFFFFFF55);
     }
 
+
+    /**
+     * The fluids a recipe takes (Create's filling, mixing and so on). The recipe is turned back into its
+     * JSON so this works for any mod, and the answer is remembered so it is only worked out once.
+     */
+    private List<Fluid> fluidsOf(RecipeHolder<?> holder) {
+        return fluidCache.computeIfAbsent(holder.id(), id -> {
+            List<Fluid> out = new ArrayList<>();
+            if (this.minecraft == null || this.minecraft.level == null) {
+                return out;
+            }
+            try {
+                var ops = this.minecraft.level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
+                var encoded = Recipe.CODEC.encodeStart(ops, holder.value()).result();
+                if (encoded.isPresent() && encoded.get().isJsonObject()) {
+                    JsonElement ingredients = encoded.get().getAsJsonObject().get("ingredients");
+                    if (ingredients != null) {
+                        collectFluids(ingredients, out);
+                    }
+                }
+            } catch (Exception ignored) {
+                // no fluids to show for this recipe
+            }
+            return out;
+        });
+    }
+
+    private static void collectFluids(JsonElement e, List<Fluid> out) {
+        if (e.isJsonArray()) {
+            for (JsonElement c : (JsonArray) e) {
+                collectFluids(c, out);
+            }
+        } else if (e.isJsonObject()) {
+            JsonObject o = e.getAsJsonObject();
+            for (String key : new String[] {"fluid", "fluids"}) {
+                if (o.has(key) && o.get(key).isJsonPrimitive()) {
+                    ResourceLocation rl = ResourceLocation.tryParse(o.get(key).getAsString());
+                    if (rl != null) {
+                        BuiltInRegistries.FLUID.getOptional(rl).ifPresent(f -> {
+                            if (f != net.minecraft.world.level.material.Fluids.EMPTY && !out.contains(f)) {
+                                out.add(f);
+                            }
+                        });
+                    }
+                    return;
+                }
+            }
+            for (String k : o.keySet()) {
+                collectFluids(o.get(k), out);
+            }
+        }
+    }
+
     private void drawRecipe(GuiGraphics g, RecipeHolder<?> holder, int x, int y, int mouseX, int mouseY) {
         Recipe<?> recipe = holder.value();
         NonNullList<Ingredient> ingredients = recipe.getIngredients();
@@ -285,6 +349,24 @@ public class RecipeListScreen extends ForgeScreen {
                 if (Ui.inside(mouseX, mouseY, cx, cy, 16, 16)) {
                     hoverStack = shown;
                 }
+            }
+        }
+        int shownSlots = count;
+        for (Fluid fluid : fluidsOf(holder)) {
+            if (shownSlots >= 9) {
+                break;
+            }
+            int cx = x + (shownSlots % columns) * 16;
+            int cy = y + (shownSlots / columns) * 16;
+            shownSlots++;
+            ItemStack bucket = new ItemStack(fluid.getBucket());
+            if (!bucket.isEmpty()) {
+                g.renderItem(bucket, cx, cy);
+            } else {
+                Ui.fluid(g, fluid, cx, cy);
+            }
+            if (Ui.inside(mouseX, mouseY, cx, cy, 16, 16)) {
+                hoverText = fluid.getFluidType().getDescription();
             }
         }
         g.drawString(this.font, "->", x + 52, y + 18, 0xFFFFFF);
