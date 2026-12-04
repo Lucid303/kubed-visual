@@ -34,6 +34,7 @@ public class BiomeMapScreen extends ForgeScreen {
     private int legendW;
     private ResourceLocation[] cells = new ResourceLocation[0];
     private int sampleTimer = 0;
+    private final List<ResourceLocation> legendRows = new ArrayList<>();
 
     public BiomeMapScreen(Screen parent) {
         super(Component.literal("Biome Map"), parent);
@@ -179,21 +180,27 @@ public class BiomeMapScreen extends ForgeScreen {
             g.drawString(this.font, "1 square = " + ZOOMS[zoomIndex] + " blocks", legendX + 8, mapY + 16, Theme.MUTED, false);
             List<Map.Entry<ResourceLocation, Integer>> sorted = new ArrayList<>(counts.entrySet());
             sorted.sort((a, b) -> b.getValue() - a.getValue());
+            legendRows.clear();
             int y = mapY + 34;
             for (Map.Entry<ResourceLocation, Integer> e : sorted) {
                 if (y > mapY + mapH - 10) {
                     break;
                 }
+                legendRows.add(e.getKey());
+                boolean rowHot = Ui.inside(mx, my, legendX + 4, y - 2, legendW - 8, 12);
+                if (rowHot) {
+                    Theme.round(g, legendX + 4, y - 2, legendW - 8, 12, 3, Theme.CARD_HOVER);
+                }
                 g.fill(legendX + 8, y, legendX + 16, y + 8, colorFor(e.getKey()));
                 Ui.scrollText(g, this.font, Names.pretty(e.getKey().toString()), legendX + 22, y, legendW - 50,
-                        Theme.TEXT, false);
+                        Theme.TEXT, rowHot);
                 String n = String.valueOf(e.getValue());
                 g.drawString(this.font, n, legendX + legendW - 8 - this.font.width(n), y, Theme.MUTED, false);
                 y += 12;
             }
         }
         g.drawString(this.font, "Biome Map", 12, 12, Theme.TEXT, false);
-        g.drawString(this.font, "Click a square to pick that biome. White outline = you.", 12, 24, Theme.MUTED, false);
+        g.drawString(this.font, "Click a square or a name on the right to open that biome. White outline = you.", 12, 24, Theme.MUTED, false);
     }
 
     @Override
@@ -218,12 +225,25 @@ public class BiomeMapScreen extends ForgeScreen {
         if (button == 0) {
             int hover = hoverIndex(mx, my);
             if (hover >= 0 && cells[hover] != null) {
-                Screen target = this.parent instanceof BiomeForgeScreen bf ? bf.parent : this.parent;
-                this.minecraft.setScreen(new BiomeForgeScreen(target, cells[hover]));
+                openBiome(cells[hover]);
                 return true;
+            }
+            if (legendW > 0) {
+                for (int i = 0; i < legendRows.size(); i++) {
+                    if (Ui.inside(mx, my, legendX + 4, mapY + 34 + i * 12 - 2, legendW - 8, 12)) {
+                        openBiome(legendRows.get(i));
+                        return true;
+                    }
+                }
             }
         }
         return false;
+    }
+
+    /** Goes to Biome Forge with this biome already selected. */
+    private void openBiome(ResourceLocation id) {
+        Screen target = this.parent instanceof BiomeForgeScreen bf ? bf.parent : this.parent;
+        this.minecraft.setScreen(new BiomeForgeScreen(target, id));
     }
 
     @Override

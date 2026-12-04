@@ -1,4 +1,4 @@
-# Kubed Visual (version 0.1.2)
+# Kubed Visual (version 0.1.3)
 
 A visual, no-code editor for modpack changes, made in game. NeoForge 1.21.1 (NeoForge 21.1.262), **needs KubeJS installed**.
 Press LEFT ALT in a creative world to open the hub (change the key in Controls > Kubed Visual).
@@ -9,7 +9,7 @@ Kubed Visual is the successor of World Forge: same forges, new look, KubeJS expo
 - Recipe Forge, Loot Forge, Structure Forge, Biome Forge, Tag Forge, Enchantment Forge, World Gen Forge, History
   (all as in World Forge; see below for what is new).
 - **Biome Map (new)**: in Biome Forge, press **Map** (below Mobs). The biomes around you are drawn as a grid of squares;
-  hover for the name, click a square to pick that biome in Biome Forge. Mouse wheel or + / - change how many blocks one square
+  hover for the name, click a square (or a name in the list on the right) to open that biome in Biome Forge. Mouse wheel or + / - change how many blocks one square
   covers. Only chunks the game has loaded are shown.
 - **KubeJS Export (new, hub, top right)**: writes your recipe changes to `kubejs/server_scripts/kubed_visual_recipes.js`
   (`event.custom` for changed recipes, `event.remove` for disabled ones) and copies loot / tag / worldgen data files to `kubejs/data`.
@@ -22,7 +22,7 @@ Kubed Visual is the successor of World Forge: same forges, new look, KubeJS expo
 Pack Export puts a zip in `<game folder>/kubedvisual-exports/`.
 
 ## Build
-GitHub Actions builds it on every push (Actions tab). Push a tag like `v0.1.2` to publish the jar on the Releases page.
+GitHub Actions builds it on every push (Actions tab). Push a tag like `v0.1.3` to publish the jar on the Releases page.
 The build tries to include everything (extra forges + JEI + EMI) and falls back to less if a part cannot be built;
 the line "BUILD RESULT: ..." in the build log says which one you got.
 
