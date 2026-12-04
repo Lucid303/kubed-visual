@@ -1,6 +1,12 @@
 package dev.kubedvisual;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.minecraft.world.item.ItemStack;
 
 /** Small drawing helpers shared by the screens. */
@@ -54,5 +60,24 @@ public final class Ui {
         }
         int index = (int) ((System.currentTimeMillis() / 1000L) % items.length);
         return items[index];
+    }
+
+    /** Draws a fluid as a 16 x 16 picture of its own texture (for fluids that have no bucket item). */
+    public static void fluid(GuiGraphics g, Fluid fluid, int x, int y) {
+        if (fluid == null) {
+            return;
+        }
+        try {
+            IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
+            ResourceLocation texture = ext.getStillTexture();
+            if (texture == null) {
+                return;
+            }
+            TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture);
+            int tint = ext.getTintColor();
+            g.blit(x, y, 0, 16, 16, sprite, ((tint >> 16) & 255) / 255f, ((tint >> 8) & 255) / 255f, (tint & 255) / 255f, 1f);
+        } catch (Exception ignored) {
+            // no picture available
+        }
     }
 }

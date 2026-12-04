@@ -25,10 +25,7 @@ public class RecipeTypeChooserScreen extends ForgeScreen {
             new Option("Smithing table", "minecraft:smithing_transform", Items.SMITHING_TABLE,
                     "Upgrade items with a template, a base and an addition."),
             new Option("Anvil", "kubedvisual:anvil", Items.ANVIL, "Two items combine into a new item for XP levels."),
-            new Option("Anvil (block)", "kubedvisual:anvil_block", Items.ANVIL, "Stop two items from being combined."),
             new Option("Grindstone", "kubedvisual:grindstone", Items.GRINDSTONE, "Two items combine into a new item."),
-            new Option("Grindstone (block)", "kubedvisual:grindstone_block", Items.GRINDSTONE,
-                    "Stop two items from being ground together."),
             new Option("Mods", "other", Items.KNOWLEDGE_BOOK,
                     "Create, Ars Nouveau, Applied Energistics 2 and other mods' machines."));
 

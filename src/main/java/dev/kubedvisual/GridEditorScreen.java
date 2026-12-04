@@ -38,7 +38,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The picture editor for crafting table, furnace, blast furnace, smoker, campfire, stonecutter,
  * smithing table, anvil and grindstone. Click a square, then click an item on the right.
- * Type @tag in the search box to pick an item TAG (like minecraft:planks) instead of one item.
+ * Type # in the search box (for example #planks) to pick an item TAG (like minecraft:planks) instead of one item.
  */
 public class GridEditorScreen extends ForgeScreen {
     private enum Layout { CRAFTING, COOKING, STONECUTTING, SMITHING, ANVIL, GRINDSTONE, MECHANICAL }
@@ -47,7 +47,7 @@ public class GridEditorScreen extends ForgeScreen {
 
     private static final int STEP = 22;   // distance between squares
     private static final int BOX = 20;    // size of a square
-    private static final int CELL = 18;   // size of a picker cell
+    private static final int CELL = 20;   // size of a picker cell
     private static final int RESULT = 100; // "selected" value meaning the result square
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String[] SMITHING_LABELS = {"Template", "Base item", "Addition"};
@@ -496,7 +496,7 @@ public class GridEditorScreen extends ForgeScreen {
 
         searchBox = new dev.kubedvisual.KEditBox(this.font, pickX, 24, pickCols * CELL, 20, Component.literal("Search items"));
         searchBox.setMaxLength(100);
-        searchBox.setHint(Component.literal("Search (@minecraft, @tag)"));
+        searchBox.setHint(Component.literal("Search (@minecraft, #tags)"));
         searchBox.setValue(prev);
         searchBox.setResponder(text -> {
             page = 0;
@@ -572,8 +572,8 @@ public class GridEditorScreen extends ForgeScreen {
         lastSearch = text == null ? "" : text;
         String lower = lastSearch.trim().toLowerCase(Locale.ROOT);
         filtered.clear();
-        if (lower.startsWith("@tag")) {
-            String f = lower.substring(4).trim();
+        if (lower.startsWith("#")) {
+            String f = lower.substring(1).trim();
             for (Pick p : tagPicks()) {
                 if (f.isEmpty() || p.id().contains(f)) {
                     filtered.add(p);

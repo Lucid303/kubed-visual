@@ -1,6 +1,7 @@
 package dev.kubedvisual;
 
 import java.util.ArrayList;
+import java.util.function.Consumer;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,6 +25,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -78,6 +81,7 @@ public class ModRecipeScreen extends ForgeScreen {
         this.recipeId = recipeId;
         this.json = json;
         this.typeId = json.has("type") && json.get("type").isJsonPrimitive() ? json.get("type").getAsString() : "?";
+        walk(json, ModRecipeScreen::unpackPotionFluid);
         buildRows();
         if (presetResult != null) {
             for (Row r : rows) {
@@ -279,6 +283,9 @@ public class ModRecipeScreen extends ForgeScreen {
     private static void setFluid(JsonObject o, String fluid) {
         o.remove("fluid_tag");
         o.addProperty("fluid", fluid);
+        if (!fluid.endsWith(":potion")) {
+            o.remove("components");
+        }
     }
 
     private static List<String> fluidIds() {
@@ -297,6 +304,102 @@ public class ModRecipeScreen extends ForgeScreen {
         BuiltInRegistries.ITEM.getTagNames().forEach(t -> ids.add(t.location().toString()));
         ids.sort(String::compareTo);
         return ids;
+    }
+
+
+    // ------------------------------------------------------------ potions in fluid slots
+
+    private static void walk(com.google.gson.JsonElement e, Consumer<JsonObject> action) {
+        if (e.isJsonObject()) {
+            JsonObject o = e.getAsJsonObject();
+            action.accept(o);
+            for (String k : new ArrayList<>(o.keySet())) {
+                walk(o.get(k), action);
+            }
+        } else if (e.isJsonArray()) {
+            for (com.google.gson.JsonElement c : e.getAsJsonArray()) {
+                walk(c, action);
+            }
+        }
+    }
+
+    /** {"type":"neoforge:components","fluids":"create:potion","components":{...}} -> {"fluid":"create:potion","components":{...}} */
+    private static void unpackPotionFluid(JsonObject o) {
+        if (o.has("type") && o.get("type").isJsonPrimitive() && o.get("type").getAsString().equals("neoforge:components")
+                && o.has("fluids") && o.get("fluids").isJsonPrimitive() && o.has("components") && !o.has("fluid")) {
+            o.remove("type");
+            o.addProperty("fluid", o.remove("fluids").getAsString());
+            o.remove("strict");
+        }
+    }
+
+    /** The reverse, used when saving: a fluid with a chosen potion is written the way NeoForge reads it. */
+    private static void packPotionFluid(JsonObject o) {
+        if (o.has("fluid") && o.get("fluid").isJsonPrimitive() && o.has("components") && o.get("components").isJsonObject()
+                && !o.has("type")) {
+            o.addProperty("type", "neoforge:components");
+            o.addProperty("fluids", o.remove("fluid").getAsString());
+        }
+    }
+
+    private String packedText() {
+        JsonObject copy = json.deepCopy();
+        walk(copy, ModRecipeScreen::packPotionFluid);
+        return GSON.toJson(copy);
+    }
+
+    private static boolean isPotionFluid(JsonObject o) {
+        return o.has("fluid") && o.get("fluid").isJsonPrimitive() && o.get("fluid").getAsString().endsWith(":potion");
+    }
+
+    private static String potionOf(JsonObject o) {
+        try {
+            return o.getAsJsonObject("components").getAsJsonObject("minecraft:potion_contents").get("potion").getAsString();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static void setPotion(JsonObject o, String potion) {
+        JsonObject contents = new JsonObject();
+        contents.addProperty("potion", potion);
+        JsonObject components = new JsonObject();
+        components.add("minecraft:potion_contents", contents);
+        o.add("components", components);
+    }
+
+    private static List<String> potionIds() {
+        List<String> ids = new ArrayList<>();
+        BuiltInRegistries.POTION.keySet().forEach(k -> {
+            if (!k.getPath().equals("empty")) {
+                ids.add(k.toString());
+            }
+        });
+        ids.sort(String::compareTo);
+        return ids;
+    }
+
+    private static Fluid fluidOf(JsonObject o) {
+        try {
+            if (o.has("fluid") && o.get("fluid").isJsonPrimitive()) {
+                ResourceLocation rl = ResourceLocation.tryParse(o.get("fluid").getAsString());
+                return rl == null ? null : BuiltInRegistries.FLUID.getOptional(rl).orElse(null);
+            }
+            if (o.has("fluid_tag") && o.get("fluid_tag").isJsonPrimitive()) {
+                ResourceLocation rl = ResourceLocation.tryParse(o.get("fluid_tag").getAsString());
+                if (rl != null) {
+                    Optional<HolderSet.Named<Fluid>> named = BuiltInRegistries.FLUID.getTag(TagKey.create(Registries.FLUID, rl));
+                    if (named.isPresent()) {
+                        for (Holder<Fluid> h : named.get()) {
+                            return h.value();
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // no picture
+        }
+        return null;
     }
 
     // ------------------------------------------------------------ pictures of a slot
@@ -322,6 +425,13 @@ public class ModRecipeScreen extends ForgeScreen {
 
     private static ItemStack iconOf(JsonObject o) {
         try {
+            if (isPotionFluid(o)) {
+                String potion = potionOf(o);
+                ResourceLocation prl = potion == null ? null : ResourceLocation.tryParse(potion);
+                Optional<Holder.Reference<net.minecraft.world.item.alchemy.Potion>> holder =
+                        prl == null ? Optional.empty() : BuiltInRegistries.POTION.getHolder(prl);
+                return holder.isPresent() ? PotionContents.createItemStack(Items.POTION, holder.get()) : new ItemStack(Items.POTION);
+            }
             if (o.has("fluid") && o.get("fluid").isJsonPrimitive()) {
                 ResourceLocation rl = ResourceLocation.tryParse(o.get("fluid").getAsString());
                 if (rl != null) {
@@ -348,7 +458,9 @@ public class ModRecipeScreen extends ForgeScreen {
     private static String textOf(JsonObject o) {
         try {
             if (o.has("fluid") && o.get("fluid").isJsonPrimitive()) {
-                return o.get("fluid").getAsString();
+                String potion = isPotionFluid(o) ? potionOf(o) : null;
+                return potion == null ? o.get("fluid").getAsString()
+                        : o.get("fluid").getAsString() + " (" + Names.pretty(potion) + ")";
             }
             if (o.has("fluid_tag") && o.get("fluid_tag").isJsonPrimitive()) {
                 return "#" + o.get("fluid_tag").getAsString();
@@ -438,6 +550,11 @@ public class ModRecipeScreen extends ForgeScreen {
                     this.minecraft.setScreen(new ItemPickerScreen(this, "Pick the item", false, id -> setItem(o, id))))
                     .bounds(left + 140, y + 2, 38, 16).tooltip(tip("Change the item.")).build());
         }
+        if (isPotionFluid(o) && !(s.countOwner().has("chance") || o.has("chance"))) {
+            this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Choose potion"),
+                    b -> this.minecraft.setScreen(new IdPickerScreen(this, "Pick a potion", potionIds(), id -> setPotion(o, id))))
+                    .bounds(left + 276, y + 2, 72, 16).tooltip(tip("Choose which potion this slot needs, like healing or swiftness.")).build());
+        }
         if (ingredientLike) {
             this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Tag"), b ->
                     this.minecraft.setScreen(new IdPickerScreen(this, "Pick an item tag", itemTagIds(), id -> setTag(o, id))))
@@ -520,7 +637,7 @@ public class ModRecipeScreen extends ForgeScreen {
     }
 
     private void save() {
-        String text = GSON.toJson(json);
+        String text = packedText();
         if (text.length() > 29000) {
             status = "This recipe is too big to send.";
             return;
@@ -530,7 +647,7 @@ public class ModRecipeScreen extends ForgeScreen {
     }
 
     private void openText() {
-        this.minecraft.setScreen(new EditorScreen(this, recipeId != null ? recipeId : autoId(), GSON.toJson(json)));
+        this.minecraft.setScreen(new EditorScreen(this, recipeId != null ? recipeId : autoId(), packedText()));
     }
 
     @Override
@@ -580,6 +697,8 @@ public class ModRecipeScreen extends ForgeScreen {
                     ItemStack icon = iconOf(o);
                     if (!icon.isEmpty()) {
                         g.renderItem(icon, left + 4, y + 3);
+                    } else if (o.has("fluid") || o.has("fluid_tag")) {
+                        Ui.fluid(g, fluidOf(o), left + 4, y + 3);
                     }
                     Ui.scrollText(g, this.font, textOf(o), left + 24, y + 7, 112, 0xFFFFFF,
                             Ui.inside(mouseX, mouseY, left + 24, y, 112, ROW));
