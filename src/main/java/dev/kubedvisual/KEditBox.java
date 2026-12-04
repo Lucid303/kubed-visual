@@ -15,14 +15,18 @@ public class KEditBox extends EditBox {
     @Override
     public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         int x = this.getX();
+        int y = this.getY();
         int w = this.getWidth();
-        Theme.box(g, x, this.getY(), w, this.getHeight(), 4, Theme.BG, this.isFocused() ? Theme.ACCENT : Theme.BORDER);
-        // let the normal text box draw only its text, a little inside our box
+        Theme.box(g, x, y, w, this.getHeight(), 4, Theme.BG, this.isFocused() ? Theme.ACCENT : Theme.BORDER);
+        // Without its own border the normal text box draws its text at the very top-left corner,
+        // so move it to the middle of our box (and back again afterwards).
         this.setBordered(false);
         this.setX(x + 5);
+        this.setY(y + (this.getHeight() - 8) / 2);
         this.setWidth(w - 10);
         super.renderWidget(g, mouseX, mouseY, partialTick);
         this.setX(x);
+        this.setY(y);
         this.setWidth(w);
         this.setBordered(true);
     }
