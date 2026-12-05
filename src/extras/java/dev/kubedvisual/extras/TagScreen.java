@@ -41,7 +41,6 @@ public class TagScreen extends ForgeScreen {
     private final Set<String> added = new LinkedHashSet<>();
     private final Set<String> removed = new LinkedHashSet<>();
     private final List<String> shown = new ArrayList<>();
-    private int page = 0;
     private int cols = 1;
     private int rows = 1;
     private int gx;
@@ -108,6 +107,8 @@ public class TagScreen extends ForgeScreen {
         cols = Math.max(1, Math.min(22, (this.width - 20) / CELL));
         rows = Math.max(1, (this.height - gy - 40) / CELL);
         gx = (this.width - cols * CELL) / 2;
+        enableSmoothList(gx, gy, gx + cols * CELL, gy + rows * CELL);
+        scroll.set((shown.size() + cols - 1) / cols, rows, CELL);
 
         int by = this.height - 28;
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add"), b -> addMember())
@@ -121,7 +122,6 @@ public class TagScreen extends ForgeScreen {
         }).bounds(gx + 120, by, 56, 20).tooltip(Tooltip.create(Component.literal("Put the original tag back."))).build());
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, by, 70, 20).build());
-        addPager(this.width / 2 + 40, by, () -> changePage(-1), () -> changePage(1));
     }
 
     private void addMember() {
@@ -157,23 +157,6 @@ public class TagScreen extends ForgeScreen {
         status = "Saving...";
     }
 
-    private int perPage() {
-        return Math.max(1, cols * rows);
-    }
-
-    private int maxPage() {
-        return Math.max(0, (shown.size() - 1) / perPage());
-    }
-
-    private void changePage(int delta) {
-        page = Math.max(0, Math.min(maxPage(), page + delta));
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
-    }
-
     @Override
     protected void onForgeTick() {
         if (seenVersion != ClientState.recipeVersion) {
@@ -195,19 +178,27 @@ public class TagScreen extends ForgeScreen {
         if (super.forgeMouseClicked(mouseX, mouseY, button)) {
             return true;
         }
-        int start = page * perPage();
-        for (int i = 0; i < perPage() && start + i < shown.size(); i++) {
-            int x = gx + (i % cols) * CELL;
-            int y = gy + (i / cols) * CELL;
-            if (Ui.inside(mouseX, mouseY, x, y, CELL - 2, CELL - 2)) {
-                String id = shown.get(start + i);
-                if (added.contains(id)) {
-                    added.remove(id);
-                    loadMembers();
-                } else if (!removed.remove(id)) {
-                    removed.add(id);
+        if (mouseY < gy || mouseY >= gy + rows * CELL) {
+            return false;
+        }
+        int firstRow = scroll.first();
+        int off = scroll.pixelOffset();
+        for (int r = 0; r <= rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int index = (firstRow + r) * cols + c;
+                if (index >= shown.size()) {
+                    break;
                 }
-                return true;
+                if (Ui.inside(mouseX, mouseY, gx + c * CELL, gy + r * CELL - off, CELL - 2, CELL - 2)) {
+                    String id = shown.get(index);
+                    if (added.contains(id)) {
+                        added.remove(id);
+                        loadMembers();
+                    } else if (!removed.remove(id)) {
+                        removed.add(id);
+                    }
+                    return true;
+                }
             }
         }
         return false;
@@ -220,27 +211,36 @@ public class TagScreen extends ForgeScreen {
         g.drawString(this.font, "Click an icon to take it out of the tag (red). Green = newly added.", gx, 28, 0x888888);
         g.drawString(this.font, shown.size() + " in this tag", gx, 40, 0xAAAAAA);
 
-        int start = page * perPage();
         Component hover = null;
-        for (int i = 0; i < perPage() && start + i < shown.size(); i++) {
-            String id = shown.get(start + i);
-            int x = gx + (i % cols) * CELL;
-            int y = gy + (i / cols) * CELL;
-            Ui.slot(g, x, y, CELL - 2);
-            ItemStack icon = iconOf(registry, id);
-            if (!icon.isEmpty()) {
-                g.renderItem(icon, x + 1, y + 1);
-            }
-            if (removed.contains(id)) {
-                g.fill(x + 1, y + 1, x + CELL - 3, y + CELL - 3, 0x80FF0000);
-            } else if (added.contains(id)) {
-                Ui.outline(g, x, y, CELL - 2, CELL - 2, 0xFF55FF55);
-            }
-            if (Ui.inside(mouseX, mouseY, x, y, CELL - 2, CELL - 2)) {
-                hover = Component.literal(id);
+        scroll.set((shown.size() + cols - 1) / cols, rows, CELL);
+        int firstRow = scroll.first();
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, gx, gy, gx + cols * CELL, gy + rows * CELL);
+        for (int r = 0; r <= rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int index = (firstRow + r) * cols + c;
+                if (index >= shown.size()) {
+                    break;
+                }
+                String id = shown.get(index);
+                int x = gx + c * CELL;
+                int y = gy + r * CELL - off;
+                Ui.slot(g, x, y, CELL - 2);
+                ItemStack icon = iconOf(registry, id);
+                if (!icon.isEmpty()) {
+                    g.renderItem(icon, x + 1, y + 1);
+                }
+                if (removed.contains(id)) {
+                    g.fill(x + 1, y + 1, x + CELL - 3, y + CELL - 3, 0x80FF0000);
+                } else if (added.contains(id)) {
+                    Ui.outline(g, x, y, CELL - 2, CELL - 2, 0xFF55FF55);
+                }
+                if (mouseY >= gy && mouseY < gy + rows * CELL && Ui.inside(mouseX, mouseY, x, y, CELL - 2, CELL - 2)) {
+                    hover = Component.literal(id);
+                }
             }
         }
-        drawPager(g, this.width / 2 + 40, this.height - 28, page, maxPage() + 1);
+        Ui.scissorOff(g);
         drawStatus(g, gx, this.height - 52, this.width - 2 * gx);
         if (hover != null) {
             g.renderTooltip(this.font, hover, mouseX, mouseY);

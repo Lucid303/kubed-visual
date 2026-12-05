@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 
 /**
  * Biome Map: the biomes around the player drawn as a grid of squares. Hover a square to see the biome and where it is,
- * click it to pick that biome in Biome Forge. Only chunks the game has loaded are shown.
+ * click it to pick that biome in Biomes. Only chunks the game has loaded are shown.
  */
 public class BiomeMapScreen extends ForgeScreen {
     private static final int[] ZOOMS = {4, 8, 16, 32};    // blocks per square
@@ -240,7 +240,7 @@ public class BiomeMapScreen extends ForgeScreen {
         return false;
     }
 
-    /** Goes to Biome Forge with this biome already selected. */
+    /** Goes to Biomes with this biome already selected. */
     private void openBiome(ResourceLocation id) {
         Screen target = this.parent instanceof BiomeForgeScreen bf ? bf.parent : this.parent;
         this.minecraft.setScreen(new BiomeForgeScreen(target, id));

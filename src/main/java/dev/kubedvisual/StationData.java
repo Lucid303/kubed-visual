@@ -58,7 +58,7 @@ public final class StationData {
                     }
                 }
             } catch (Exception e) {
-                KubedVisual.LOGGER.error("Recipe Forge could not read stations.json", e);
+                KubedVisual.LOGGER.error("Recipes could not read stations.json", e);
             }
         }
     }
@@ -69,7 +69,7 @@ public final class StationData {
             Files.createDirectories(f.getParent());
             Files.writeString(f, GSON.toJson(store));
         } catch (IOException e) {
-            KubedVisual.LOGGER.error("Recipe Forge could not write stations.json", e);
+            KubedVisual.LOGGER.error("Recipes could not write stations.json", e);
         }
     }
 

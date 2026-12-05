@@ -25,7 +25,6 @@ public class ItemPickerScreen extends ForgeScreen {
     private EditBox searchBox;
     private final List<ItemStack> filtered = new ArrayList<>();
     private String lastSearch = "";
-    private int page = 0;
     private int cols = 1;
     private int rows = 1;
     private int gx;
@@ -44,12 +43,13 @@ public class ItemPickerScreen extends ForgeScreen {
         cols = Math.max(1, Math.min(22, (this.width - 20) / CELL));
         rows = Math.max(1, (this.height - gy - 36) / CELL);
         gx = (this.width - cols * CELL) / 2;
+        enableSmoothList(gx, gy, gx + cols * CELL, gy + rows * CELL);
 
         searchBox = new dev.kubedvisual.KEditBox(this.font, this.width / 2 - 100, 26, 200, 20, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search  (try @minecraft)"));
         searchBox.setValue(prev);
         searchBox.setResponder(t -> {
-            page = 0;
+            scroll.reset();
             applyFilter(t);
         });
         this.addRenderableWidget(searchBox);
@@ -61,7 +61,6 @@ public class ItemPickerScreen extends ForgeScreen {
             this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Air (remove)"), b -> choose("minecraft:air"))
                     .bounds(10, this.height - 28, 90, 20).build());
         }
-        addPager(Math.max(260, this.width / 2), this.height - 28, () -> changePage(-1), () -> changePage(1));
         applyFilter(prev);
     }
 
@@ -78,19 +77,11 @@ public class ItemPickerScreen extends ForgeScreen {
                 filtered.add(s);
             }
         }
-        page = Math.min(page, maxPage());
+        scroll.set(totalRows(), rows, CELL);
     }
 
-    private int perPage() {
-        return Math.max(1, cols * rows);
-    }
-
-    private int maxPage() {
-        return Math.max(0, (filtered.size() - 1) / perPage());
-    }
-
-    private void changePage(int delta) {
-        page = Math.max(0, Math.min(maxPage(), page + delta));
+    private int totalRows() {
+        return (filtered.size() + cols - 1) / cols;
     }
 
     private void choose(String id) {
@@ -105,19 +96,27 @@ public class ItemPickerScreen extends ForgeScreen {
         super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, new StationInfo.Info(heading, Items.COMPASS, 0xFF555555),
                 "Click an item");
-        int start = page * perPage();
         ItemStack hover = ItemStack.EMPTY;
-        for (int i = 0; i < perPage() && start + i < filtered.size(); i++) {
-            ItemStack s = filtered.get(start + i);
-            int x = gx + (i % cols) * CELL;
-            int y = gy + (i / cols) * CELL;
-            Ui.slot(g, x, y, CELL - 2);
-            g.renderItem(s, x + 1, y + 1);
-            if (Ui.inside(mouseX, mouseY, x, y, CELL - 2, CELL - 2)) {
-                hover = s;
+        int firstRow = scroll.first();
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, gx, gy, gx + cols * CELL, gy + rows * CELL);
+        for (int r = 0; r <= rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int index = (firstRow + r) * cols + c;
+                if (index >= filtered.size()) {
+                    break;
+                }
+                ItemStack s = filtered.get(index);
+                int x = gx + c * CELL;
+                int y = gy + r * CELL - off;
+                Ui.slot(g, x, y, CELL - 2);
+                g.renderItem(s, x + 1, y + 1);
+                if (mouseY >= gy && mouseY < gy + rows * CELL && Ui.inside(mouseX, mouseY, x, y, CELL - 2, CELL - 2)) {
+                    hover = s;
+                }
             }
         }
-        drawPager(g, Math.max(260, this.width / 2), this.height - 28, page, maxPage() + 1);
+        Ui.scissorOff(g);
         if (!hover.isEmpty()) {
             g.renderTooltip(this.font, hover.getHoverName(), mouseX, mouseY);
         }
@@ -131,25 +130,28 @@ public class ItemPickerScreen extends ForgeScreen {
         if (button != 0) {
             return false;
         }
-        int start = page * perPage();
-        for (int i = 0; i < perPage() && start + i < filtered.size(); i++) {
-            int x = gx + (i % cols) * CELL;
-            int y = gy + (i / cols) * CELL;
-            if (Ui.inside(mouseX, mouseY, x, y, CELL - 2, CELL - 2)) {
-                ItemStack s = filtered.get(start + i);
-                if (blocksOnly && s.getItem() instanceof BlockItem blockItem) {
-                    choose(BuiltInRegistries.BLOCK.getKey(blockItem.getBlock()).toString());
-                } else {
-                    choose(GridEditorScreen.keyOf(s));
+        if (mouseY < gy || mouseY >= gy + rows * CELL) {
+            return false;
+        }
+        int firstRow = scroll.first();
+        int off = scroll.pixelOffset();
+        for (int r = 0; r <= rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int index = (firstRow + r) * cols + c;
+                if (index >= filtered.size()) {
+                    break;
                 }
-                return true;
+                if (Ui.inside(mouseX, mouseY, gx + c * CELL, gy + r * CELL - off, CELL - 2, CELL - 2)) {
+                    ItemStack s = filtered.get(index);
+                    if (blocksOnly && s.getItem() instanceof BlockItem blockItem) {
+                        choose(BuiltInRegistries.BLOCK.getKey(blockItem.getBlock()).toString());
+                    } else {
+                        choose(GridEditorScreen.keyOf(s));
+                    }
+                    return true;
+                }
             }
         }
         return false;
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
     }
 }

@@ -26,7 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 
 /**
- * Enchantment Forge and World Gen Forge (server side).
+ * Enchantments and World Gen (server side).
  * Both edit data files (enchantments, placed and configured features). Minecraft reads these
  * when a world loads, so changes need leaving and re-entering the world.
  */

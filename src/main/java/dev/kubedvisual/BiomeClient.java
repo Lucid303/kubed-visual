@@ -29,7 +29,7 @@ import net.minecraft.world.level.biome.BiomeSpecialEffects;
  * NeoForge keeps a biome's colours inside "ModifiableBiomeInfo" (so biome modifiers can change them),
  * and that is the object the game really reads, so that is what is swapped here.
  * Everything is guarded: if it fails the game keeps the normal colours and the reason is shown in
- * the Biome Forge screen and written to the log.
+ * the Biomes screen and written to the log.
  */
 public final class BiomeClient {
     private BiomeClient() {}

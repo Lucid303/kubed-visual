@@ -9,6 +9,9 @@ import java.util.function.DoubleConsumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Renderable;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -29,6 +32,16 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
     private final List<AbstractWidget> dynamicWidgets = new ArrayList<>();
     private final Map<AbstractWidget, String> fullNames = new IdentityHashMap<>();
     private boolean lastShift = false;
+
+    // ---- smooth scrolling lists
+    protected final Scroller scroll = new Scroller();
+    private boolean smooth = false;
+    private int areaL;
+    private int areaT;
+    private int areaR;
+    private int areaB;
+    private int lastFirst = 0;
+    private final Map<AbstractWidget, int[]> dynBase = new IdentityHashMap<>();
 
     protected ForgeScreen(Component title, Screen parent) {
         super(title);
@@ -56,8 +69,13 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
         drawRail(g, mouseX, mouseY);
         g.pose().pushPose();
         g.pose().translate(OFFSET, 0, 0);
-        forgeRender(g, mouseX - OFFSET, mouseY, partialTick);
-        g.pose().popPose();
+        Ui.scissorShift = OFFSET;
+        try {
+            forgeRender(g, mouseX - OFFSET, mouseY, partialTick);
+        } finally {
+            Ui.scissorShift = 0;
+            g.pose().popPose();
+        }
         List<Modules.Tile> tiles = Modules.tiles();
         for (int i = 0; i < railCount(tiles); i++) {
             if (Ui.inside(mouseX, mouseY, RAIL_X + 3, railY(i) - 2, RAIL_W - 6, 20)) {
@@ -113,6 +131,16 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
     }
 
     protected boolean forgeMouseClicked(double mouseX, double mouseY, int button) {
+        if (smooth) {
+            if (button == 0 && scroll.click(mouseX, mouseY)) {
+                return true;
+            }
+            if (mouseY < areaT || mouseY >= areaB) {
+                for (AbstractWidget w : dynamicWidgets) {
+                    w.active = false;   // rows scrolled out of the box must not react
+                }
+            }
+        }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -122,6 +150,7 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
     }
 
     protected boolean forgeMouseReleased(double mouseX, double mouseY, int button) {
+        scroll.release();
         return super.mouseReleased(mouseX, mouseY, button);
     }
 
@@ -131,6 +160,9 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
     }
 
     protected boolean forgeMouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (smooth && scroll.drag(mouseY)) {
+            return true;
+        }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
@@ -173,8 +205,13 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
      * while the player types in the search box without the search box being re-created (which loses focus).
      */
     protected <T extends AbstractWidget> T addDynamic(T widget) {
-        this.addRenderableWidget(widget);
+        if (smooth) {
+            this.addWidget(widget);   // drawn by the scrolling list itself, inside its clip box
+        } else {
+            this.addRenderableWidget(widget);
+        }
         dynamicWidgets.add(widget);
+        dynBase.put(widget, new int[] {widget.getY(), widget.active ? 1 : 0});
         return widget;
     }
 
@@ -190,6 +227,7 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
         for (AbstractWidget w : dynamicWidgets) {
             this.removeWidget(w);
             fullNames.remove(w);
+            dynBase.remove(w);
         }
         dynamicWidgets.clear();
     }
@@ -198,6 +236,8 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
     protected void forgetDynamic() {
         dynamicWidgets.clear();
         fullNames.clear();
+        dynBase.clear();
+        smooth = false;
     }
 
     /**
@@ -229,6 +269,73 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         g.fill(0, 0, this.width, this.height, Theme.BG);
         drawUnderWidgets(g, mouseX, mouseY);
+        if (smooth) {
+            renderSmoothList(g, mouseX, mouseY, partialTick);
+        }
+    }
+
+    /**
+     * Turns on smooth scrolling for the list inside this box (screen coordinates). The screen sets scroll.set(...)
+     * with its row count, builds its rows from scroll.first() (one extra row below), and implements rebuildList().
+     * The scroll bar is drawn just right of the box.
+     */
+    protected void enableSmoothList(int left, int top, int right, int bottom) {
+        smooth = true;
+        areaL = left;
+        areaT = top;
+        areaR = right;
+        areaB = bottom;
+        lastFirst = scroll.first();
+    }
+
+    private boolean collectRows = false;
+
+    /** Everything added between startRows() and endRows() becomes part of the scrolling list. */
+    protected void startRows() {
+        collectRows = true;
+    }
+
+    protected void endRows() {
+        collectRows = false;
+    }
+
+    @Override
+    protected <T extends GuiEventListener & Renderable & NarratableEntry> T addRenderableWidget(T widget) {
+        if (collectRows && smooth && widget instanceof AbstractWidget aw) {
+            addDynamic(aw);
+            return widget;
+        }
+        return super.addRenderableWidget(widget);
+    }
+
+    /** Called when the list has scrolled far enough that other rows must be built. */
+    protected void rebuildList() {}
+
+    private void renderSmoothList(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        scroll.update();
+        int first = scroll.first();
+        if (first != lastFirst) {
+            lastFirst = first;
+            rebuildList();
+        }
+        int off = scroll.pixelOffset();
+        for (AbstractWidget w : dynamicWidgets) {
+            int[] base = dynBase.get(w);
+            if (base == null) {
+                continue;
+            }
+            w.setY(base[0] - off);
+            int mid = w.getY() + w.getHeight() / 2;
+            w.active = base[1] == 1 && mid >= areaT && mid <= areaB;
+        }
+        if (!dynamicWidgets.isEmpty()) {
+            Ui.scissor(g, areaL, areaT, areaR, areaB);
+            for (AbstractWidget w : new ArrayList<>(dynamicWidgets)) {
+                w.render(g, mouseX, mouseY, partialTick);
+            }
+            Ui.scissorOff(g);
+        }
+        scroll.drawBar(g, areaR + 3, areaT, areaB - areaT, mouseX, mouseY);
     }
 
     /** Called when the mouse wheel moves over a screen with pages. -1 = previous page, +1 = next page. */
@@ -241,6 +348,10 @@ public abstract class ForgeScreen extends Screen implements ServerFeedbackListen
 
     protected boolean forgeMouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) {
+            return true;
+        }
+        if (smooth) {
+            scroll.wheel(scrollY);
             return true;
         }
         if (scrollY != 0) {

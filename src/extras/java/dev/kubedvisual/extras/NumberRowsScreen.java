@@ -31,7 +31,6 @@ public abstract class NumberRowsScreen extends ForgeScreen {
     protected int left;
     protected int boxWidth;
     protected final int top = 34;
-    private int page = 0;
     private int perPage = 1;
     private boolean requested = false;
 
@@ -60,9 +59,32 @@ public abstract class NumberRowsScreen extends ForgeScreen {
         boxWidth = Math.min(this.width - 20, 400);
         left = (this.width - boxWidth) / 2;
         perPage = Math.max(1, (this.height - top - 60) / ROW_H);
-        page = Math.max(0, Math.min(page, (total() - 1) / perPage));
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        forgetDynamic();
+        enableSmoothList(left, top, left + boxWidth, top + perPage * ROW_H);
+        buildRowWidgets();
+
+        int by = this.height - 28;
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> sendSave())
+                .bounds(left, by, 70, 20)
+                .tooltip(Tooltip.create(Component.literal("Apply to the game. You must leave and re-enter the world."))).build());
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Restore"), b -> sendRestore())
+                .bounds(left + 74, by, 70, 20)
+                .tooltip(Tooltip.create(Component.literal("Put the original values back."))).build());
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
+                .bounds(this.width - 78, by, 70, 20).build());
+    }
+
+    @Override
+    protected void rebuildList() {
+        buildRowWidgets();
+    }
+
+    private void buildRowWidgets() {
+        clearDynamic();
+        scroll.set(total(), perPage, ROW_H);
+        startRows();
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= total()) {
                 break;
             }
@@ -77,43 +99,21 @@ public abstract class NumberRowsScreen extends ForgeScreen {
                         .bounds(left + 330, y + 1, 70, 18).tooltip(Tooltip.create(Component.literal(row.tip()))).build());
             }
         }
-
-        int by = this.height - 28;
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> sendSave())
-                .bounds(left, by, 70, 20)
-                .tooltip(Tooltip.create(Component.literal("Apply to the game. You must leave and re-enter the world."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Restore"), b -> sendRestore())
-                .bounds(left + 74, by, 70, 20)
-                .tooltip(Tooltip.create(Component.literal("Put the original values back."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
-                .bounds(this.width - 78, by, 70, 20).build());
-        addPager(this.width - 144, by, () -> changePage(-1), () -> changePage(1));
-    }
-
-    private void changePage(int delta) {
-        int max = Math.max(0, (total() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            this.rebuildWidgets();
-        }
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
+        endRows();
     }
 
     @Override
     public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, info, subtitle);
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, left, top, left + boxWidth, top + perPage * ROW_H);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= total()) {
                 break;
             }
-            int y = top + i * ROW_H;
+            int y = top + i * ROW_H - off;
             if (index < numberRows.size()) {
                 Ui.scrollText(g, this.font, numberRows.get(index).label(), left + 4, y + 6, 220, 0xFFFFFF,
                         Ui.inside(mouseX, mouseY, left + 4, y, 220, ROW_H));
@@ -124,7 +124,7 @@ public abstract class NumberRowsScreen extends ForgeScreen {
                         Ui.inside(mouseX, mouseY, left + 160, y, 160, ROW_H));
             }
         }
-        drawPager(g, this.width - 144, this.height - 28, page, (total() - 1) / perPage + 1);
+        Ui.scissorOff(g);
         drawStatus(g, left, this.height - 52, boxWidth);
     }
 }

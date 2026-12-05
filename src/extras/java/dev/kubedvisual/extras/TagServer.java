@@ -27,7 +27,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 
 /**
- * Tag Forge (server side): add or remove members of item, block and entity tags.
+ * Tags (server side): add or remove members of item, block and entity tags.
  * Changes are written as small tag files in the overlay pack ("values" to add, "remove" to take away)
  * and applied with a reload, so other mods' additions to the same tag keep working.
  */

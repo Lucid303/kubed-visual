@@ -29,7 +29,6 @@ public class DataListScreen extends ForgeScreen {
     private final List<String> filtered = new ArrayList<>();
     private EditBox searchBox;
     private String lastFilter = "";
-    private int page = 0;
     private int perPage = 1;
     private int left;
     private int boxWidth;
@@ -37,7 +36,7 @@ public class DataListScreen extends ForgeScreen {
     private boolean requested = false;
 
     public DataListScreen(Screen parent, boolean enchantments) {
-        super(Component.literal(enchantments ? "Enchantment Forge" : "World Gen Forge"), parent);
+        super(Component.literal(enchantments ? "Enchantments" : "World Gen"), parent);
         this.enchantments = enchantments;
     }
 
@@ -52,11 +51,12 @@ public class DataListScreen extends ForgeScreen {
         left = (this.width - boxWidth) / 2;
         perPage = Math.max(1, (this.height - top - 40) / ROW);
         forgetDynamic();
+        enableSmoothList(left, top, left + boxWidth, top + perPage * ROW);
         searchBox = new dev.kubedvisual.KEditBox(this.font, left, 28, 220, 20, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search  (try @minecraft, or ore)"));
         searchBox.setValue(prev);
         searchBox.setResponder(t -> {
-            page = 0;
+            scroll.reset();
             applyFilter(t);
             buildList();
         });
@@ -66,7 +66,6 @@ public class DataListScreen extends ForgeScreen {
         buildList();
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
-        addPager(this.width / 2, this.height - 28, () -> changePage(-1), () -> changePage(1));
     }
 
     private void applyFilter(String text) {
@@ -88,11 +87,16 @@ public class DataListScreen extends ForgeScreen {
         }
     }
 
+    @Override
+    protected void rebuildList() {
+        buildList();
+    }
+
     private void buildList() {
         clearDynamic();
-        page = Math.max(0, Math.min(page, (filtered.size() - 1) / perPage));
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        scroll.set(filtered.size(), perPage, ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= filtered.size()) {
                 break;
             }
@@ -101,20 +105,6 @@ public class DataListScreen extends ForgeScreen {
                     enchantments ? Names.display("enchantment", id) : Names.prettyWithMod(id),
                     b -> this.minecraft.setScreen(enchantments ? new EnchantmentScreen(this, id) : new GenScreen(this, id))), id);
         }
-    }
-
-    private void changePage(int delta) {
-        int max = Math.max(0, (filtered.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            buildList();
-        }
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
     }
 
     @Override
@@ -139,7 +129,6 @@ public class DataListScreen extends ForgeScreen {
         super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, enchantments ? EnchantmentScreen.INFO : GenScreen.INFO,
                 enchantments ? "Levels, costs and items" : "Ores: how many, how high, how big");
-        drawPager(g, this.width / 2, this.height - 28, page, (filtered.size() - 1) / perPage + 1);
         drawStatus(g, left, this.height - 52, boxWidth);
     }
 }

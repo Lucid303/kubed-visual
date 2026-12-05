@@ -25,7 +25,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.Resource;
 
 /**
- * Loot Forge (server side). Loot tables are plain data files, so every mod's tables work.
+ * Loot Tables (server side). Loot tables are plain data files, so every mod's tables work.
  * Edits are written to the overlay pack and applied with a reload.
  */
 public final class LootServer {

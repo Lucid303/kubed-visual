@@ -34,7 +34,6 @@ public class LootTableScreen extends ForgeScreen {
     private final String tableId;
     private JsonObject table = null;
     private final List<Row> rows = new ArrayList<>();
-    private int page = 0;
     private int perPage = 1;
     private int left;
     private int boxWidth;
@@ -242,23 +241,9 @@ public class LootTableScreen extends ForgeScreen {
         boxWidth = Math.min(this.width - 20, 460);
         left = (this.width - boxWidth) / 2;
         perPage = Math.max(1, (this.height - top - 46) / ROW);
-        page = Math.max(0, Math.min(page, (rows.size() - 1) / perPage));
-
-        if (table != null) {
-            for (int i = 0; i < perPage; i++) {
-                int index = page * perPage + i;
-                if (index >= rows.size()) {
-                    break;
-                }
-                final Row row = rows.get(index);
-                int y = top + i * ROW;
-                if (row.entry() < 0) {
-                    addHeaderButtons(row.pool(), y);
-                } else {
-                    addEntryButtons(row.pool(), row.entry(), y);
-                }
-            }
-        }
+        forgetDynamic();
+        enableSmoothList(left, top, left + boxWidth, top + perPage * ROW);
+        buildRowWidgets();
 
         int by = this.height - 28;
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add pool"), b -> bottomButton(0))
@@ -273,7 +258,34 @@ public class LootTableScreen extends ForgeScreen {
                 .tooltip(tip("Throw away unsaved changes and put the original table back.")).build());
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> bottomButton(4))
                 .bounds(this.width - 78, by, 70, 20).build());
-        addPager(this.width - 144, this.height - 28, () -> changePage(-1), () -> changePage(1));
+    }
+
+    @Override
+    protected void rebuildList() {
+        buildRowWidgets();
+    }
+
+    private void buildRowWidgets() {
+        clearDynamic();
+        scroll.set(rows.size(), perPage, ROW);
+        if (table == null) {
+            return;
+        }
+        startRows();
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
+            if (index >= rows.size()) {
+                break;
+            }
+            final Row row = rows.get(index);
+            int y = top + i * ROW;
+            if (row.entry() < 0) {
+                addHeaderButtons(row.pool(), y);
+            } else {
+                addEntryButtons(row.pool(), row.entry(), y);
+            }
+        }
+        endRows();
     }
 
     private void addHeaderButtons(int p, int y) {
@@ -365,15 +377,6 @@ public class LootTableScreen extends ForgeScreen {
         }
         setCountRange(entry, min, max);
         changed();
-    }
-
-    private void changePage(int delta) {
-        int max = Math.max(0, (rows.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            this.rebuildWidgets();
-        }
     }
 
     private void bottomButton(int which) {
@@ -468,24 +471,22 @@ public class LootTableScreen extends ForgeScreen {
     }
 
     @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
-    }
-
-    @Override
     protected void drawUnderWidgets(GuiGraphics g, int mouseX, int mouseY) {
         if (table == null) {
             return;
         }
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, left, top, left + boxWidth, top + perPage * ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
             if (rows.get(index).entry() < 0) {
-                g.fill(left, top + i * ROW, left + boxWidth, top + i * ROW + ROW - 2, 0x60FFFFFF);
+                g.fill(left, top + i * ROW - off, left + boxWidth, top + i * ROW + ROW - 2 - off, 0x60FFFFFF);
             }
         }
+        Ui.scissorOff(g);
     }
 
     // ------------------------------------------------------------ drawing
@@ -504,30 +505,32 @@ public class LootTableScreen extends ForgeScreen {
             g.drawCenteredString(this.font, "This loot table is turned off: it drops nothing.", this.width / 2, 70, 0xFF8888);
             g.drawCenteredString(this.font, "Press Enable to turn it back on.", this.width / 2, 84, 0xAAAAAA);
         }
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, left, top, left + boxWidth, top + perPage * ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
             Row row = rows.get(index);
-            int y = top + i * ROW;
+            int y = top + i * ROW - off;
             if (row.entry() < 0) {
                 g.drawString(this.font, "Pool " + (row.pool() + 1) + "   rolls:", left + 4, y + 7, 0xFFFFFF);
             } else {
                 JsonObject entry = entry(row.pool(), row.entry());
                 g.renderItem(iconOf(entry), left + 4, y + 2);
                 Ui.scrollText(g, this.font, nameOf(entry), left + 24, y + 7, 116, 0xFFFFFF,
-                        Ui.inside(mouseX, mouseY, left + 24, y, 116, ROW));
+                        Ui.inside(mouseX, mouseY, left + 24, y, 116, ROW) && mouseY >= top && mouseY < top + perPage * ROW);
                 g.drawString(this.font, "W", left + 184, y + 7, 0xAAAAAA);
                 g.drawString(this.font, "x", left + 236, y + 7, 0xAAAAAA);
                 g.drawString(this.font, "to", left + 279, y + 7, 0xAAAAAA);
             }
         }
+        Ui.scissorOff(g);
         if (rows.isEmpty() && !isDisabled()) {
             g.drawCenteredString(this.font, "This table drops nothing. Press \"Add pool\" to start.",
                     this.width / 2, 70, 0xAAAAAA);
         }
-        drawPager(g, this.width - 144, this.height - 28, page, (rows.size() - 1) / perPage + 1);
         drawStatus(g, left, this.height - 42, boxWidth);
         if (unsaved) {
             g.drawString(this.font, "* not saved yet", left + boxWidth - 80, 25, 0xFF8888);

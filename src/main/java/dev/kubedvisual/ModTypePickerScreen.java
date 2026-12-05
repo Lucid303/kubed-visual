@@ -30,7 +30,6 @@ public class ModTypePickerScreen extends ForgeScreen {
     private final String presetResult;
     private final List<TypeRow> rows = new ArrayList<>();
     private String awaitingId = null;
-    private int page = 0;
     private int perPage = 1;
     private int left;
     private int boxWidth;
@@ -67,14 +66,28 @@ public class ModTypePickerScreen extends ForgeScreen {
         boxWidth = Math.min(this.width - 20, 460);
         left = (this.width - boxWidth) / 2;
         perPage = Math.max(1, (this.height - top - 40) / ROW);
-        page = Math.max(0, Math.min(page, (rows.size() - 1) / perPage));
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        forgetDynamic();
+        enableSmoothList(left, top, left + boxWidth, top + perPage * ROW);
+        buildList();
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
+                .bounds(this.width - 78, this.height - 28, 70, 20).build());
+    }
+
+    @Override
+    protected void rebuildList() {
+        buildList();
+    }
+
+    private void buildList() {
+        clearDynamic();
+        scroll.set(rows.size(), perPage, ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
             final TypeRow row = rows.get(index);
-            this.addRenderableWidget(dev.kubedvisual.KButton.of(
+            addDynamic(dev.kubedvisual.KButton.of(
                     Component.literal(this.font.plainSubstrByWidth(row.serializerId() + "   (" + row.count() + " recipes)", boxWidth - 40)),
                     b -> {
                         awaitingId = row.exampleId();
@@ -82,23 +95,6 @@ public class ModTypePickerScreen extends ForgeScreen {
                         status = "Opening...";
                     }).bounds(left + 24, top + i * ROW, boxWidth - 24, ROW - 2).build());
         }
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
-                .bounds(this.width - 78, this.height - 28, 70, 20).build());
-        addPager(this.width / 2, this.height - 28, () -> changePage(-1), () -> changePage(1));
-    }
-
-    private void changePage(int delta) {
-        int max = Math.max(0, (rows.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            this.rebuildWidgets();
-        }
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
     }
 
     @Override
@@ -130,17 +126,19 @@ public class ModTypePickerScreen extends ForgeScreen {
     public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.recipes(), "Pick a machine type");
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, left, top, left + boxWidth, top + perPage * ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
-            g.renderItem(new ItemStack(StationInfo.forType(rows.get(index).serializerId()).icon()), left + 4, top + i * ROW + 2);
+            g.renderItem(new ItemStack(StationInfo.forType(rows.get(index).serializerId()).icon()), left + 4, top + i * ROW + 2 - off);
         }
+        Ui.scissorOff(g);
         if (rows.isEmpty()) {
             g.drawCenteredString(this.font, "No machine recipes from other mods were found.", this.width / 2, 80, 0xFF8888);
         }
-        drawPager(g, this.width / 2, this.height - 28, page, (rows.size() - 1) / perPage + 1);
         drawStatus(g, left, this.height - 52, boxWidth);
     }
 }

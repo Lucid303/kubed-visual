@@ -64,7 +64,6 @@ public class ModRecipeScreen extends ForgeScreen {
     private final JsonObject json;
     private final String typeId;
     private final List<Row> rows = new ArrayList<>();
-    private int page = 0;
     private int perPage = 1;
     private int left;
     private int boxWidth;
@@ -487,10 +486,31 @@ public class ModRecipeScreen extends ForgeScreen {
         boxWidth = Math.min(this.width - 20, 460);
         left = (this.width - boxWidth) / 2;
         perPage = Math.max(1, (this.height - top - 60) / ROW);
-        page = Math.max(0, Math.min(page, (rows.size() - 1) / perPage));
+        forgetDynamic();
+        enableSmoothList(left, top, left + boxWidth, top + perPage * ROW);
+        buildRowWidgets();
 
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int by = this.height - 28;
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> save())
+                .bounds(left, by, 70, 20).tooltip(tip("Apply your changes to the game.")).build());
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Text"), b -> openText())
+                .bounds(left + 74, by, 70, 20)
+                .tooltip(tip("Advanced: edit the recipe as text.")).build());
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
+                .bounds(this.width - 78, by, 70, 20).build());
+    }
+
+    @Override
+    protected void rebuildList() {
+        buildRowWidgets();
+    }
+
+    private void buildRowWidgets() {
+        clearDynamic();
+        scroll.set(rows.size(), perPage, ROW);
+        startRows();
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
@@ -525,16 +545,7 @@ public class ModRecipeScreen extends ForgeScreen {
                 case TextRow t -> { }
             }
         }
-
-        int by = this.height - 28;
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> save())
-                .bounds(left, by, 70, 20).tooltip(tip("Apply your changes to the game.")).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Text"), b -> openText())
-                .bounds(left + 74, by, 70, 20)
-                .tooltip(tip("Advanced: edit the recipe as text.")).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
-                .bounds(this.width - 78, by, 70, 20).build());
-        addPager(this.width - 144, by, () -> changePage(-1), () -> changePage(1));
+        endRows();
     }
 
     private void addSlotButtons(SlotRow s, int y) {
@@ -605,20 +616,6 @@ public class ModRecipeScreen extends ForgeScreen {
         o.addProperty("chance", Math.round(Math.max(0.0, Math.min(1.0, now + delta)) * 100.0) / 100.0);
     }
 
-    private void changePage(int delta) {
-        int max = Math.max(0, (rows.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            this.rebuildWidgets();
-        }
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
-    }
-
     // ------------------------------------------------------------ saving
 
     private String autoId() {
@@ -662,15 +659,18 @@ public class ModRecipeScreen extends ForgeScreen {
 
     @Override
     protected void drawUnderWidgets(GuiGraphics g, int mouseX, int mouseY) {
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, left, top, left + boxWidth, top + perPage * ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
             if (rows.get(index) instanceof Header) {
-                g.fill(left, top + i * ROW, left + boxWidth, top + i * ROW + ROW - 2, 0x60FFFFFF);
+                g.fill(left, top + i * ROW - off, left + boxWidth, top + i * ROW + ROW - 2 - off, 0x60FFFFFF);
             }
         }
+        Ui.scissorOff(g);
     }
 
     @Override
@@ -684,12 +684,14 @@ public class ModRecipeScreen extends ForgeScreen {
             g.drawCenteredString(this.font, "Nothing in this recipe can be changed with pictures.", this.width / 2, 80, 0xFF8888);
             g.drawCenteredString(this.font, "Press Text to edit it as text.", this.width / 2, 94, 0xAAAAAA);
         }
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, left, top, left + boxWidth, top + perPage * ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
-            int y = top + i * ROW;
+            int y = top + i * ROW - off;
             switch (rows.get(index)) {
                 case Header h -> g.drawString(this.font, h.label(), left + 4, y + 7, 0xFFFFFF);
                 case SlotRow s -> {
@@ -701,7 +703,7 @@ public class ModRecipeScreen extends ForgeScreen {
                         Ui.fluid(g, fluidOf(o), left + 4, y + 3);
                     }
                     Ui.scrollText(g, this.font, textOf(o), left + 24, y + 7, 112, 0xFFFFFF,
-                            Ui.inside(mouseX, mouseY, left + 24, y, 112, ROW));
+                            Ui.inside(mouseX, mouseY, left + 24, y, 112, ROW) && mouseY >= top && mouseY < top + perPage * ROW);
                     if (o.has("fluid") || o.has("fluid_tag")) {
                         g.drawString(this.font, "mB", left + 254, y + 7, 0xAAAAAA);
                     }
@@ -720,7 +722,7 @@ public class ModRecipeScreen extends ForgeScreen {
                 }
             }
         }
-        drawPager(g, this.width - 144, this.height - 28, page, (rows.size() - 1) / perPage + 1);
+        Ui.scissorOff(g);
         drawStatus(g, left, this.height - 52, boxWidth);
     }
 }

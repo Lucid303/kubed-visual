@@ -22,7 +22,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 
 /**
- * Biome Forge: pick a biome, pick a colour slot, drag on the colour wheel.
+ * Biomes: pick a biome, pick a colour slot, drag on the colour wheel.
  * The block preview on the left shows grass, leaves, water and tall grass in the chosen colours.
  */
 public class BiomeForgeScreen extends ForgeScreen {
@@ -44,7 +44,6 @@ public class BiomeForgeScreen extends ForgeScreen {
     private float val = 1f;
     private boolean suppressHex = false;
     private int dragging = 0;
-    private int page = 0;
     private int perPage = 1;
     private int seenVersion = -1;
 
@@ -57,11 +56,11 @@ public class BiomeForgeScreen extends ForgeScreen {
     private ResourceLocation preselect = null;
 
     public BiomeForgeScreen(Screen parent) {
-        super(Component.literal("Biome Forge"), parent);
+        super(Component.literal("Biomes"), parent);
     }
 
     public BiomeForgeScreen(Screen parent, ResourceLocation preselect) {
-        super(Component.literal("Biome Forge"), parent);
+        super(Component.literal("Biomes"), parent);
         this.preselect = preselect;
     }
 
@@ -141,11 +140,12 @@ public class BiomeForgeScreen extends ForgeScreen {
         perPage = Math.max(1, (this.height - 48 - 36) / 15);
 
         forgetDynamic();
+        enableSmoothList(col0, 46, col0 + 132, 46 + perPage * 15);
         searchBox = new dev.kubedvisual.KEditBox(this.font, col0, 24, 132, 18, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search (@minecraft)"));
         searchBox.setValue(prev);
         searchBox.setResponder(t -> {
-            page = 0;
+            scroll.reset();
             applyFilter(t);
             buildList();
         });
@@ -160,15 +160,12 @@ public class BiomeForgeScreen extends ForgeScreen {
                 selectBiome(wanted);
                 int at = filtered.indexOf(wanted);
                 if (at >= 0) {
-                    page = at / perPage;
+                    scroll.set(filtered.size(), perPage, 15);
+                    scroll.snapTo(Math.max(0, at - perPage / 2));
                 }
             }
         }
         buildList();
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("<"), b -> changePage(-1))
-                .bounds(col0, this.height - 28, 24, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(">"), b -> changePage(1))
-                .bounds(col0 + 108, this.height - 28, 24, 20).build());
 
         for (int i = 0; i < 6; i++) {
             final int which = i;
@@ -226,15 +223,15 @@ public class BiomeForgeScreen extends ForgeScreen {
     }
 
     @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
+    protected void rebuildList() {
+        buildList();
     }
 
     private void buildList() {
         clearDynamic();
-        page = Math.max(0, Math.min(page, (filtered.size() - 1) / perPage));
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        scroll.set(filtered.size(), perPage, 15);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= filtered.size()) {
                 break;
             }
@@ -244,15 +241,6 @@ public class BiomeForgeScreen extends ForgeScreen {
                 selectBiome(id);
                 buildList();
             }), id.toString());
-        }
-    }
-
-    private void changePage(int delta) {
-        int max = Math.max(0, (filtered.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            buildList();
         }
     }
 
@@ -485,8 +473,6 @@ public class BiomeForgeScreen extends ForgeScreen {
         if (BiomeClient.lastError != null && status.isEmpty()) {
             status = "Biome colours are not working: " + BiomeClient.lastError;
         }
-        g.drawString(this.font, "Page " + (page + 1) + " / " + (Math.max(0, (filtered.size() - 1) / perPage) + 1),
-                col0 + 34, this.height - 22, 0xAAAAAA);
         drawStatus(g, col1, this.height - 40, this.width - col1 - 8);
     }
 }

@@ -45,19 +45,19 @@ public final class StationInfo {
     }
 
     public static Info recipes() {
-        return new Info("Recipe Forge", Items.CRAFTING_TABLE, 0xFF7A4A21);
+        return new Info("Recipes", Items.CRAFTING_TABLE, 0xFF7A4A21);
     }
 
     public static Info loot() {
-        return new Info("Loot Forge", Items.CHEST, 0xFF8A6A1C);
+        return new Info("Loot Tables", Items.CHEST, 0xFF8A6A1C);
     }
 
     public static Info structure() {
-        return new Info("Structure Forge", Items.STRUCTURE_BLOCK, 0xFF3F5F7F);
+        return new Info("Structures", Items.STRUCTURE_BLOCK, 0xFF3F5F7F);
     }
 
     public static Info biome() {
-        return new Info("Biome Forge", Items.GRASS_BLOCK, 0xFF3F7F3F);
+        return new Info("Biomes", Items.GRASS_BLOCK, 0xFF3F7F3F);
     }
 
     private static Item lookup(String id) {

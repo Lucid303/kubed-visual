@@ -30,6 +30,26 @@ public final class Ui {
     }
 
     /** Draws text; if it is too long it is cut with "..." and scrolls back and forth while the mouse is over it. */
+    /** Extra x that scissor boxes need while a screen is drawn shifted to the right of the sidebar. */
+    public static int scissorShift = 0;
+
+    /** Clips drawing to this box (in the screen's own coordinates). Finish with scissorOff. */
+    public static void scissor(GuiGraphics g, int x1, int y1, int x2, int y2) {
+        g.enableScissor(x1 + scissorShift, y1, x2 + scissorShift, y2);
+    }
+
+    public static void scissorOff(GuiGraphics g) {
+        g.disableScissor();
+    }
+
+    private static String marqueeKey = "";
+    private static long marqueeStart;
+    private static long marqueeLast;
+
+    /**
+     * Text that does not fit is cut with "...". While hovered it glides left, rests at the end, and glides back,
+     * so the whole name can be read.
+     */
     public static void scrollText(GuiGraphics g, net.minecraft.client.gui.Font font, String text, int x, int y,
                                   int maxWidth, int color, boolean hovered) {
         int width = font.width(text);
@@ -42,15 +62,35 @@ public final class Ui {
             g.drawString(font, cut, x, y, color);
             return;
         }
-        double overflow = width - maxWidth;
-        double t = (System.currentTimeMillis() % 6000L) / 6000.0;
-        double phase = t < 0.5 ? t * 2 : (1 - t) * 2;
-        int skip = (int) (overflow * phase);
-        int start = 0;
-        while (start < text.length() - 1 && font.width(text.substring(0, start + 1)) <= skip) {
-            start++;
+        long now = System.currentTimeMillis();
+        String key = x + "," + y + text;
+        if (!key.equals(marqueeKey) || now - marqueeLast > 250) {
+            marqueeKey = key;
+            marqueeStart = now;
         }
-        g.drawString(font, font.plainSubstrByWidth(text.substring(start), maxWidth), x, y, color);
+        marqueeLast = now;
+        double overflow = width - maxWidth;
+        double speed = 32.0;                       // pixels per second
+        double pause = 0.8;                        // seconds of rest at each end
+        double travel = overflow / speed;
+        double cycle = 2 * (pause + travel);
+        double t = ((now - marqueeStart) / 1000.0) % cycle;
+        double offset;
+        if (t < pause) {
+            offset = 0;
+        } else if (t < pause + travel) {
+            offset = (t - pause) * speed;
+        } else if (t < 2 * pause + travel) {
+            offset = overflow;
+        } else {
+            offset = overflow - (t - 2 * pause - travel) * speed;
+        }
+        scissor(g, x, y - 1, x + maxWidth, y + 10);
+        g.pose().pushPose();
+        g.pose().translate((float) -offset, 0, 0);
+        g.drawString(font, text, x, y, color);
+        g.pose().popPose();
+        scissorOff(g);
     }
 
     /** Picks one of several items, switching once per second (for tags with many items). */

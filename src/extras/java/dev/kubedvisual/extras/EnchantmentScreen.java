@@ -28,7 +28,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Edits one enchantment: highest level, how common it is, costs and which items it applies to. */
 public class EnchantmentScreen extends NumberRowsScreen {
-    static final StationInfo.Info INFO = new StationInfo.Info("Enchantment Forge", Items.ENCHANTING_TABLE, 0xFF5B3A8A);
+    static final StationInfo.Info INFO = new StationInfo.Info("Enchantments", Items.ENCHANTING_TABLE, 0xFF5B3A8A);
     private static final Gson GSON = new GsonBuilder().create();
 
     private final String id;

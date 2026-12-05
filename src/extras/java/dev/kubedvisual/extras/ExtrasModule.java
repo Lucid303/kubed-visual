@@ -2,7 +2,7 @@ package dev.kubedvisual.extras;
 
 import dev.kubedvisual.Extensions;
 
-/** Server side entry point of the optional modules (Tag Forge, Enchantment Forge, World Gen Forge). */
+/** Server side entry point of the optional modules (Tags, Enchantments, World Gen). */
 public final class ExtrasModule {
     private ExtrasModule() {}
 

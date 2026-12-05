@@ -36,7 +36,6 @@ public class RecipeListScreen extends ForgeScreen {
     private final ResourceLocation key;
     private final ItemStack stack;
     private final List<Row> rows = new ArrayList<>();
-    private int page = 0;
     private int perPage = 1;
     private int left;
     private int boxWidth;
@@ -77,10 +76,28 @@ public class RecipeListScreen extends ForgeScreen {
         boxWidth = Math.min(this.width - 20, 460);
         left = (this.width - boxWidth) / 2;
         perPage = Math.max(1, (this.height - top - 66) / ROW);
-        page = Math.max(0, Math.min(page, (rows.size() - 1) / perPage));
+        forgetDynamic();
+        enableSmoothList(left, top, left + boxWidth, top + perPage * ROW);
+        buildRowWidgets();
 
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add new recipe"), b ->
+                this.minecraft.setScreen(new RecipeTypeChooserScreen(this, key.toString())))
+                .bounds(left, this.height - 28, 110, 20).build());
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
+                .bounds(this.width - 78, this.height - 28, 70, 20).build());
+    }
+
+    @Override
+    protected void rebuildList() {
+        buildRowWidgets();
+    }
+
+    private void buildRowWidgets() {
+        clearDynamic();
+        scroll.set(rows.size(), perPage, ROW);
+        startRows();
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
@@ -110,27 +127,7 @@ public class RecipeListScreen extends ForgeScreen {
                 }).bounds(bx + 64, y + 2, 60, 20).build());
             }
         }
-
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Add new recipe"), b ->
-                this.minecraft.setScreen(new RecipeTypeChooserScreen(this, key.toString())))
-                .bounds(left, this.height - 28, 110, 20).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
-                .bounds(this.width - 78, this.height - 28, 70, 20).build());
-        addPager(this.width / 2, this.height - 28, () -> changePage(-1), () -> changePage(1));
-    }
-
-    private void changePage(int delta) {
-        int max = Math.max(0, (rows.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            this.rebuildWidgets();
-        }
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
+        endRows();
     }
 
     private void edit(RecipeHolder<?> holder) {
@@ -184,13 +181,16 @@ public class RecipeListScreen extends ForgeScreen {
 
     @Override
     protected void drawUnderWidgets(GuiGraphics g, int mouseX, int mouseY) {
-        for (int i = 0; i < perPage; i++) {
-            if (page * perPage + i >= rows.size()) {
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, left, top, left + boxWidth, top + perPage * ROW);
+        for (int i = 0; i <= perPage; i++) {
+            if (scroll.first() + i >= rows.size()) {
                 break;
             }
-            int y = top + i * ROW;
+            int y = top + i * ROW - off;
             g.fill(left, y - 2, left + boxWidth, y + ROW - 6, 0x40FFFFFF);
         }
+        Ui.scissorOff(g);
     }
 
     @Override
@@ -208,21 +208,24 @@ public class RecipeListScreen extends ForgeScreen {
             g.drawCenteredString(this.font, "Press \"Add new recipe\" to make one.", this.width / 2, 94, 0xAAAAAA);
         }
 
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int off = scroll.pixelOffset();
+        int hoverY = mouseY >= top && mouseY < top + perPage * ROW ? mouseY : -10000;
+        Ui.scissor(g, left, top, left + boxWidth, top + perPage * ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
             Row row = rows.get(index);
-            int y = top + i * ROW;
+            int y = top + i * ROW - off;
             if (row.holder() != null) {
-                drawRecipe(g, row.holder(), left + 6, y, mouseX, mouseY);
+                drawRecipe(g, row.holder(), left + 6, y, mouseX, hoverY);
             } else {
-                drawStationEntry(g, row.station(), left + 6, y, mouseX, mouseY);
+                drawStationEntry(g, row.station(), left + 6, y, mouseX, hoverY);
             }
         }
+        Ui.scissorOff(g);
 
-        drawPager(g, this.width / 2, this.height - 28, page, (rows.size() - 1) / perPage + 1);
         drawStatus(g, left, this.height - 62, boxWidth);
         if (!hoverStack.isEmpty()) {
             g.renderTooltip(this.font, hoverStack.getHoverName(), mouseX, mouseY);

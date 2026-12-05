@@ -41,7 +41,6 @@ public class HistoryScreen extends ForgeScreen {
     private final List<Row> shown = new ArrayList<>();
     private final Set<String> filter = new TreeSet<>();
     private final Map<String, Button> filterButtons = new LinkedHashMap<>();
-    private int page = 0;
     private int perPage = 1;
     private int left;
     private int listW;
@@ -132,6 +131,7 @@ public class HistoryScreen extends ForgeScreen {
         panelX = left + listW + 8;
         panelW = this.width - panelX - 8;
         perPage = Math.max(1, (this.height - top - 40) / ROW);
+        enableSmoothList(left, top, left + listW, top + perPage * ROW);
 
         // filter row
         int total = FILTER_KEYS.length + 1;
@@ -196,11 +196,10 @@ public class HistoryScreen extends ForgeScreen {
                         "Yes, delete all history", "HISTORY_CLEAR")))
                 .bounds(this.width - 162, this.height - 28, 80, 20)
                 .tooltip(Tooltip.create(Component.literal("Clear the whole history list."))).build());
-        addPager(left + listW / 2, this.height - 28, () -> changePage(-1), () -> changePage(1));
     }
 
     private void filtersChanged() {
-        page = 0;
+        scroll.reset();
         filterButtons.get("all").setMessage(Component.literal(filter.isEmpty() ? "[All]" : "All"));
         for (int i = 0; i < FILTER_KEYS.length; i++) {
             filterButtons.get(FILTER_KEYS[i]).setMessage(Component.literal(
@@ -219,11 +218,16 @@ public class HistoryScreen extends ForgeScreen {
         }
     }
 
+    @Override
+    protected void rebuildList() {
+        buildList();
+    }
+
     private void buildList() {
         clearDynamic();
-        page = Math.max(0, Math.min(page, (shown.size() - 1) / perPage));
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        scroll.set(shown.size(), perPage, ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= shown.size()) {
                 break;
             }
@@ -232,20 +236,6 @@ public class HistoryScreen extends ForgeScreen {
             addDynamic(new RowButton(left, top + i * ROW, listW, ROW - 2, label, b -> select(row)),
                     "#" + row.seq() + " " + row.id());
         }
-    }
-
-    private void changePage(int delta) {
-        int max = Math.max(0, (shown.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            buildList();
-        }
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
     }
 
     @Override
@@ -261,7 +251,7 @@ public class HistoryScreen extends ForgeScreen {
     @Override
     public boolean forgeMouseClicked(double mouseX, double mouseY, int button) {
         if (button == 1 && Ui.inside(mouseX, mouseY, left, top, listW, perPage * ROW)) {
-            int index = page * perPage + (int) ((mouseY - top) / ROW);
+            int index = scroll.first() + (int) ((mouseY - top + scroll.pixelOffset()) / ROW);
             if (index >= 0 && index < shown.size()) {
                 jumpTo(shown.get(index));
                 return true;
@@ -418,7 +408,6 @@ public class HistoryScreen extends ForgeScreen {
                 g.drawString(this.font, "No picture for this change.", panelX, by + 6, 0x888888);
             }
         }
-        drawPager(g, left + listW / 2, this.height - 28, page, (shown.size() - 1) / perPage + 1);
         drawStatus(g, panelX, this.height - 28, panelW - 90);
     }
 }

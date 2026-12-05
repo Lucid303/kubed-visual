@@ -39,10 +39,10 @@ public final class PackSetup {
             Path meta = dir.resolve("pack.mcmeta");
             if (!Files.exists(meta)) {
                 Files.writeString(meta,
-                        "{\"pack\":{\"pack_format\":48,\"description\":\"Recipe Forge overlay\"}}");
+                        "{\"pack\":{\"pack_format\":48,\"description\":\"Recipes overlay\"}}");
             }
         } catch (IOException e) {
-            KubedVisual.LOGGER.error("Recipe Forge could not create its pack folder", e);
+            KubedVisual.LOGGER.error("Recipes could not create its pack folder", e);
             return;
         }
 
@@ -68,14 +68,14 @@ public final class PackSetup {
         try {
             pack = createPack(info, supplier);
         } catch (Exception e) {
-            KubedVisual.LOGGER.error("Recipe Forge overlay pack could not be created", e);
+            KubedVisual.LOGGER.error("Recipes overlay pack could not be created", e);
             return;
         }
 
         if (pack != null) {
             event.addRepositorySource(consumer -> consumer.accept(pack));
         } else {
-            KubedVisual.LOGGER.error("Recipe Forge overlay pack could not be created (no matching Pack method found)");
+            KubedVisual.LOGGER.error("Recipes overlay pack could not be created (no matching Pack method found)");
         }
     }
 
@@ -90,7 +90,7 @@ public final class PackSetup {
             }
             Class<?>[] p = m.getParameterTypes();
             if (p.length == 4 && p[0] == PackLocationInfo.class && p[2] == PackType.class) {
-                KubedVisual.LOGGER.info("Recipe Forge: using Pack method with last argument type {}", p[3].getName());
+                KubedVisual.LOGGER.info("Recipes: using Pack method with last argument type {}", p[3].getName());
                 Object config = buildConfig(p[3]);
                 if (config != null) {
                     m.setAccessible(true);

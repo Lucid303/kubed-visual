@@ -28,7 +28,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 
 /**
- * Structure Forge (server side): rewrites the list of biomes a structure can spawn in, in the overlay pack.
+ * Structures (server side): rewrites the list of biomes a structure can spawn in, in the overlay pack.
  * Minecraft only reads this when a world loads, so it needs leaving and re-entering the world.
  */
 public final class StructureServer {

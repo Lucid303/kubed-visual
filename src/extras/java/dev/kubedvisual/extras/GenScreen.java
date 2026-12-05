@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Edits one world generation feature (for example an ore): how many per chunk, how rare, how high, how big. */
 public class GenScreen extends NumberRowsScreen {
-    static final StationInfo.Info INFO = new StationInfo.Info("World Gen Forge", Items.IRON_ORE, 0xFF6B5B3A);
+    static final StationInfo.Info INFO = new StationInfo.Info("World Gen", Items.IRON_ORE, 0xFF6B5B3A);
     private static final Gson GSON = new GsonBuilder().create();
 
     private final String id;

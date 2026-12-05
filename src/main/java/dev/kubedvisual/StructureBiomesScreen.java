@@ -31,7 +31,6 @@ public class StructureBiomesScreen extends ForgeScreen {
     private String lastFilter = "";
     private boolean loaded = false;
     private boolean requested = false;
-    private int page = 0;
     private int perPage = 1;
     private int left;
     private int boxWidth;
@@ -62,11 +61,12 @@ public class StructureBiomesScreen extends ForgeScreen {
         perPage = Math.max(1, (this.height - top - 84) / ROW);
 
         forgetDynamic();
+        enableSmoothList(left, top, left + boxWidth, top + perPage * ROW);
         searchBox = new dev.kubedvisual.KEditBox(this.font, left, 28, 220, 20, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search biomes  (try @minecraft)"));
         searchBox.setValue(prev);
         searchBox.setResponder(t -> {
-            page = 0;
+            scroll.reset();
             applyFilter(t);
             buildList();
         });
@@ -89,18 +89,22 @@ public class StructureBiomesScreen extends ForgeScreen {
         }
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, by, 70, 20).build());
-        addPager(this.width / 2, this.height - 52, () -> changePage(-1), () -> changePage(1));
     }
 
     /** Row buttons have no text of their own: the check box and name are drawn in render() so they line up. */
+    @Override
+    protected void rebuildList() {
+        buildList();
+    }
+
     private void buildList() {
         clearDynamic();
-        page = Math.max(0, Math.min(page, (filtered.size() - 1) / perPage));
+        scroll.set(filtered.size(), perPage, ROW);
         if (!loaded) {
             return;
         }
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= filtered.size()) {
                 break;
             }
@@ -129,20 +133,6 @@ public class StructureBiomesScreen extends ForgeScreen {
             if (f.matches(ResourceLocation.parse(id), id.substring(id.indexOf(':') + 1).replace('_', ' '))) {
                 filtered.add(id);
             }
-        }
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
-    }
-
-    private void changePage(int delta) {
-        int max = Math.max(0, (filtered.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            buildList();
         }
     }
 
@@ -189,7 +179,6 @@ public class StructureBiomesScreen extends ForgeScreen {
     public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.structure(), structureId);
-        drawPager(g, this.width / 2, this.height - 52, page, (filtered.size() - 1) / perPage + 1);
         g.drawString(this.font, selected.size() + " ticked", left, this.height - 46, 0xAAAAAA);
         drawStatus(g, left, this.height - 82, boxWidth);
     }

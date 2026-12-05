@@ -22,7 +22,7 @@ import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** Loot Forge: all loot tables (block drops, mob drops, chests ...) from vanilla and every mod. */
+/** Loot Tables: all loot tables (block drops, mob drops, chests ...) from vanilla and every mod. */
 public class LootBrowserScreen extends ForgeScreen {
     private static final int ROW = 20;
     private static final String[] CATEGORIES = {"all", "blocks", "entities", "chests", "other"};
@@ -33,7 +33,6 @@ public class LootBrowserScreen extends ForgeScreen {
     private String category = "all";
     private EditBox searchBox;
     private String lastFilter = "";
-    private int page = 0;
     private int perPage = 1;
     private int left;
     private int boxWidth;
@@ -41,7 +40,7 @@ public class LootBrowserScreen extends ForgeScreen {
     private boolean requested = false;
 
     public LootBrowserScreen(Screen parent) {
-        super(Component.literal("Loot Forge"), parent);
+        super(Component.literal("Loot Tables"), parent);
         this.status = "";
     }
 
@@ -62,18 +61,19 @@ public class LootBrowserScreen extends ForgeScreen {
             String label = cat.equals(category) ? "[" + CATEGORY_LABELS[i] + "]" : CATEGORY_LABELS[i];
             this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(label), b -> {
                 category = cat;
-                page = 0;
+                scroll.reset();
                 applyFilter(searchBox.getValue());
                 this.rebuildWidgets();
             }).bounds(left + i * (bw + 4), 26, bw, 20).build());
         }
 
         forgetDynamic();
+        enableSmoothList(left, top, left + boxWidth, top + perPage * ROW);
         searchBox = new dev.kubedvisual.KEditBox(this.font, left, 50, 220, 20, Component.literal("Search"));
         searchBox.setHint(Component.literal("Search  (try @minecraft)"));
         searchBox.setValue(prev);
         searchBox.setResponder(t -> {
-            page = 0;
+            scroll.reset();
             applyFilter(t);
             buildList();
         });
@@ -85,7 +85,6 @@ public class LootBrowserScreen extends ForgeScreen {
 
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
-        addPager(this.width / 2, this.height - 28, () -> changePage(-1), () -> changePage(1));
     }
 
     private static String categoryOf(String id) {
@@ -124,30 +123,21 @@ public class LootBrowserScreen extends ForgeScreen {
     }
 
     @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
+    protected void rebuildList() {
+        buildList();
     }
 
     private void buildList() {
         clearDynamic();
-        page = Math.max(0, Math.min(page, (filtered.size() - 1) / perPage));
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        scroll.set(filtered.size(), perPage, ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= filtered.size()) {
                 break;
             }
             final String id = filtered.get(index);
             addDynamic(new RowButton(left, top + i * ROW, boxWidth, ROW - 2, Names.prettyWithMod(id), iconFor(id), null,
                     b -> this.minecraft.setScreen(new LootTableScreen(this, id))), id);
-        }
-    }
-
-    private void changePage(int delta) {
-        int max = Math.max(0, (filtered.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            buildList();
         }
     }
 
@@ -204,7 +194,6 @@ public class LootBrowserScreen extends ForgeScreen {
     public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, StationInfo.loot(), "Drops and chest loot");
-        drawPager(g, this.width / 2, this.height - 28, page, (filtered.size() - 1) / perPage + 1);
         drawStatus(g, left, this.height - 52, boxWidth);
     }
 }

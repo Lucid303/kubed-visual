@@ -14,14 +14,13 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-/** Recipe Forge: a grid of items. Click one to see every recipe that makes it. */
+/** Recipes: a grid of items. Click one to see every recipe that makes it. */
 public class ItemBrowserScreen extends ForgeScreen {
     private static final int CELL = 20;
 
     private EditBox searchBox;
     private Map<ResourceLocation, RecipeData.Info> data = new TreeMap<>();
     private final List<RecipeData.Info> filtered = new ArrayList<>();
-    private int page = 0;
     private int cols = 1;
     private int rows = 1;
     private int gx;
@@ -31,7 +30,7 @@ public class ItemBrowserScreen extends ForgeScreen {
     private String lastFilter = "";
 
     public ItemBrowserScreen(Screen parent) {
-        super(Component.literal("Recipe Forge"), parent);
+        super(Component.literal("Recipes"), parent);
     }
 
     @Override
@@ -46,13 +45,14 @@ public class ItemBrowserScreen extends ForgeScreen {
         cols = Math.max(1, Math.min(22, (this.width - 20) / CELL));
         rows = Math.max(1, (this.height - gy - 36) / CELL);
         gx = (this.width - cols * CELL) / 2;
+        enableSmoothList(gx, gy, gx + cols * CELL, gy + rows * CELL);
 
         searchBox = new dev.kubedvisual.KEditBox(this.font, this.width / 2 - 110, 26, 220, 20, Component.literal("Search"));
         searchBox.setMaxLength(100);
         searchBox.setHint(Component.literal("Search  (try @minecraft)"));
         searchBox.setValue(prev);
         searchBox.setResponder(text -> {
-            page = 0;
+            scroll.reset();
             applyFilter(text);
         });
         this.addRenderableWidget(searchBox);
@@ -63,7 +63,6 @@ public class ItemBrowserScreen extends ForgeScreen {
                 .bounds(10, this.height - 28, 100, 20).build());
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
-        addPager(this.width / 2, this.height - 28, () -> changePage(-1), () -> changePage(1));
         applyFilter(prev);
     }
 
@@ -80,24 +79,11 @@ public class ItemBrowserScreen extends ForgeScreen {
                 filtered.add(info);
             }
         }
-        page = Math.min(page, maxPage());
+        scroll.set(totalRows(), rows, CELL);
     }
 
-    private int perPage() {
-        return Math.max(1, cols * rows);
-    }
-
-    private int maxPage() {
-        return Math.max(0, (filtered.size() - 1) / perPage());
-    }
-
-    private void changePage(int delta) {
-        page = Math.max(0, Math.min(maxPage(), page + delta));
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
+    private int totalRows() {
+        return (filtered.size() + cols - 1) / cols;
     }
 
     @Override
@@ -113,22 +99,30 @@ public class ItemBrowserScreen extends ForgeScreen {
         StationInfo.banner(g, this.font, this.width, StationInfo.recipes(), "Click an item");
         g.drawCenteredString(this.font, "Tip: @minecraft shows only Minecraft items", this.width / 2, 49, 0xAAAAAA);
 
-        int start = page * perPage();
         RecipeData.Info hover = null;
-        for (int i = 0; i < perPage() && start + i < filtered.size(); i++) {
-            RecipeData.Info info = filtered.get(start + i);
-            int x = gx + (i % cols) * CELL;
-            int y = gy + (i / cols) * CELL;
-            Ui.slot(g, x, y, CELL - 2);
-            g.renderItem(info.stack(), x + 1, y + 1);
-            if (Ui.inside(mouseX, mouseY, x, y, CELL - 2, CELL - 2)) {
-                hover = info;
+        int firstRow = scroll.first();
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, gx, gy, gx + cols * CELL, gy + rows * CELL);
+        for (int r = 0; r <= rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int index = (firstRow + r) * cols + c;
+                if (index >= filtered.size()) {
+                    break;
+                }
+                RecipeData.Info info = filtered.get(index);
+                int x = gx + c * CELL;
+                int y = gy + r * CELL - off;
+                Ui.slot(g, x, y, CELL - 2);
+                g.renderItem(info.stack(), x + 1, y + 1);
+                if (mouseY >= gy && mouseY < gy + rows * CELL && Ui.inside(mouseX, mouseY, x, y, CELL - 2, CELL - 2)) {
+                    hover = info;
+                }
             }
         }
+        Ui.scissorOff(g);
         if (filtered.isEmpty()) {
             g.drawCenteredString(this.font, "No items found", this.width / 2, this.height / 2, 0xFF5555);
         }
-        drawPager(g, this.width / 2, this.height - 28, page, maxPage() + 1);
         if (hover != null) {
             int n = hover.total();
             g.renderTooltip(this.font, Component.literal(hover.stack().getHoverName().getString()
@@ -144,14 +138,22 @@ public class ItemBrowserScreen extends ForgeScreen {
         if (button != 0) {
             return false;
         }
-        int start = page * perPage();
-        for (int i = 0; i < perPage() && start + i < filtered.size(); i++) {
-            int x = gx + (i % cols) * CELL;
-            int y = gy + (i / cols) * CELL;
-            if (Ui.inside(mouseX, mouseY, x, y, CELL - 2, CELL - 2)) {
-                RecipeData.Info info = filtered.get(start + i);
-                this.minecraft.setScreen(new RecipeListScreen(this, info.key(), info.stack()));
-                return true;
+        if (mouseY < gy || mouseY >= gy + rows * CELL) {
+            return false;
+        }
+        int firstRow = scroll.first();
+        int off = scroll.pixelOffset();
+        for (int r = 0; r <= rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int index = (firstRow + r) * cols + c;
+                if (index >= filtered.size()) {
+                    break;
+                }
+                if (Ui.inside(mouseX, mouseY, gx + c * CELL, gy + r * CELL - off, CELL - 2, CELL - 2)) {
+                    RecipeData.Info info = filtered.get(index);
+                    this.minecraft.setScreen(new RecipeListScreen(this, info.key(), info.stack()));
+                    return true;
+                }
             }
         }
         return false;

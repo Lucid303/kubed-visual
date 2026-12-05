@@ -25,7 +25,7 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Biome Forge (server side): remembers the colour changes (config/kubedvisual/biome_colors.json)
+ * Biomes (server side): remembers the colour changes (config/kubedvisual/biome_colors.json)
  * and tells every player. The colours themselves are applied on each client (see BiomeClient).
  */
 public final class BiomeServer {

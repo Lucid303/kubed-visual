@@ -18,10 +18,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 
-/** Tag Forge: pick a tag (like minecraft:planks) to add items to or take items out of. */
+/** Tags: pick a tag (like minecraft:planks) to add items to or take items out of. */
 public class TagForgeScreen extends ForgeScreen {
     private static final int ROW = 18;
-    static final StationInfo.Info INFO = new StationInfo.Info("Tag Forge", Items.NAME_TAG, 0xFF2E7D6B);
+    static final StationInfo.Info INFO = new StationInfo.Info("Tags", Items.NAME_TAG, 0xFF2E7D6B);
     private static final String[] REGISTRIES = {"item", "block", "entity_type"};
     private static final String[] LABELS = {"Items", "Blocks", "Mobs"};
 
@@ -30,14 +30,13 @@ public class TagForgeScreen extends ForgeScreen {
     private final List<String> filtered = new ArrayList<>();
     private EditBox searchBox;
     private String lastFilter = "";
-    private int page = 0;
     private int perPage = 1;
     private int left;
     private int boxWidth;
     private final int top = 76;
 
     public TagForgeScreen(Screen parent) {
-        super(Component.literal("Tag Forge"), parent);
+        super(Component.literal("Tags"), parent);
     }
 
     static <T> List<String> tagNames(Registry<T> reg) {
@@ -64,12 +63,13 @@ public class TagForgeScreen extends ForgeScreen {
         left = (this.width - boxWidth) / 2;
         perPage = Math.max(1, (this.height - top - 40) / ROW);
         forgetDynamic();
+        enableSmoothList(left, top, left + boxWidth, top + perPage * ROW);
 
         for (int i = 0; i < REGISTRIES.length; i++) {
             final String key = REGISTRIES[i];
             this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal(key.equals(registry) ? "[" + LABELS[i] + "]" : LABELS[i]), b -> {
                 registry = key;
-                page = 0;
+                scroll.reset();
                 this.rebuildWidgets();
             }).bounds(left + i * 84, 26, 80, 20).build());
         }
@@ -77,7 +77,7 @@ public class TagForgeScreen extends ForgeScreen {
         searchBox.setHint(Component.literal("Search tags  (try @minecraft)"));
         searchBox.setValue(prev);
         searchBox.setResponder(t -> {
-            page = 0;
+            scroll.reset();
             applyFilter(t);
             buildList();
         });
@@ -88,7 +88,6 @@ public class TagForgeScreen extends ForgeScreen {
 
         this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, this.height - 28, 70, 20).build());
-        addPager(this.width / 2, this.height - 28, () -> changePage(-1), () -> changePage(1));
     }
 
     private void applyFilter(String text) {
@@ -110,11 +109,16 @@ public class TagForgeScreen extends ForgeScreen {
         }
     }
 
+    @Override
+    protected void rebuildList() {
+        buildList();
+    }
+
     private void buildList() {
         clearDynamic();
-        page = Math.max(0, Math.min(page, (filtered.size() - 1) / perPage));
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        scroll.set(filtered.size(), perPage, ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= filtered.size()) {
                 break;
             }
@@ -124,24 +128,9 @@ public class TagForgeScreen extends ForgeScreen {
         }
     }
 
-    private void changePage(int delta) {
-        int max = Math.max(0, (filtered.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            buildList();
-        }
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
-    }
-
     @Override
     public void forgeRender(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.forgeRender(g, mouseX, mouseY, partialTick);
         StationInfo.banner(g, this.font, this.width, INFO, "Add or remove items from tags");
-        drawPager(g, this.width / 2, this.height - 28, page, (filtered.size() - 1) / perPage + 1);
     }
 }

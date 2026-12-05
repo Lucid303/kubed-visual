@@ -38,7 +38,6 @@ public class BiomeSpawnsScreen extends ForgeScreen {
     private JsonObject spawners = null;
     private final List<Row> rows = new ArrayList<>();
     private boolean requested = false;
-    private int page = 0;
     private int perPage = 1;
     private int left;
     private int boxWidth;
@@ -90,10 +89,33 @@ public class BiomeSpawnsScreen extends ForgeScreen {
         boxWidth = Math.min(this.width - 20, 460);
         left = (this.width - boxWidth) / 2;
         perPage = Math.max(1, (this.height - top - 56) / ROW);
-        page = Math.max(0, Math.min(page, (rows.size() - 1) / perPage));
+        forgetDynamic();
+        enableSmoothList(left, top, left + boxWidth, top + perPage * ROW);
+        buildRowWidgets();
 
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int by = this.height - 28;
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> save())
+                .bounds(left, by, 70, 20).tooltip(Tooltip.create(Component.literal(
+                        "Apply to the game. You must leave and re-enter the world."))).build());
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Restore"), b -> {
+            PacketDistributor.sendToServer(new RecipeEditPayload("SPAWN_RESTORE", biomeId.toString(), ""));
+            status = "Putting the original back...";
+        }).bounds(left + 74, by, 70, 20).tooltip(Tooltip.create(Component.literal("Put the original spawns back."))).build());
+        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
+                .bounds(this.width - 78, by, 70, 20).build());
+    }
+
+    @Override
+    protected void rebuildList() {
+        buildRowWidgets();
+    }
+
+    private void buildRowWidgets() {
+        clearDynamic();
+        scroll.set(rows.size(), perPage, ROW);
+        startRows();
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
@@ -129,18 +151,7 @@ public class BiomeSpawnsScreen extends ForgeScreen {
                 }
             }
         }
-
-        int by = this.height - 28;
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Save"), b -> save())
-                .bounds(left, by, 70, 20).tooltip(Tooltip.create(Component.literal(
-                        "Apply to the game. You must leave and re-enter the world."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Restore"), b -> {
-            PacketDistributor.sendToServer(new RecipeEditPayload("SPAWN_RESTORE", biomeId.toString(), ""));
-            status = "Putting the original back...";
-        }).bounds(left + 74, by, 70, 20).tooltip(Tooltip.create(Component.literal("Put the original spawns back."))).build());
-        this.addRenderableWidget(dev.kubedvisual.KButton.of(Component.literal("Back"), b -> this.onClose())
-                .bounds(this.width - 78, by, 70, 20).build());
-        addPager(this.width - 144, by, () -> changePage(-1), () -> changePage(1));
+        endRows();
     }
 
     private void save() {
@@ -149,20 +160,6 @@ public class BiomeSpawnsScreen extends ForgeScreen {
         }
         PacketDistributor.sendToServer(new RecipeEditPayload("SPAWN_SET", biomeId.toString(), spawners.toString()));
         status = "Saving...";
-    }
-
-    private void changePage(int delta) {
-        int max = Math.max(0, (rows.size() - 1) / perPage);
-        int newPage = Math.max(0, Math.min(max, page + delta));
-        if (newPage != page) {
-            page = newPage;
-            this.rebuildWidgets();
-        }
-    }
-
-    @Override
-    protected void scrollPage(int delta) {
-        changePage(delta);
     }
 
     @Override
@@ -186,15 +183,18 @@ public class BiomeSpawnsScreen extends ForgeScreen {
 
     @Override
     protected void drawUnderWidgets(GuiGraphics g, int mouseX, int mouseY) {
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, left, top, left + boxWidth, top + perPage * ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
             if (rows.get(index) instanceof Header) {
-                g.fill(left, top + i * ROW, left + boxWidth, top + i * ROW + ROW - 2, 0x60FFFFFF);
+                g.fill(left, top + i * ROW - off, left + boxWidth, top + i * ROW + ROW - 2 - off, 0x60FFFFFF);
             }
         }
+        Ui.scissorOff(g);
     }
 
     @Override
@@ -205,12 +205,14 @@ public class BiomeSpawnsScreen extends ForgeScreen {
             g.drawCenteredString(this.font, status.isEmpty() ? "Loading..." : status, this.width / 2, 60, 0xFFFFFF);
             return;
         }
-        for (int i = 0; i < perPage; i++) {
-            int index = page * perPage + i;
+        int off = scroll.pixelOffset();
+        Ui.scissor(g, left, top, left + boxWidth, top + perPage * ROW);
+        for (int i = 0; i <= perPage; i++) {
+            int index = scroll.first() + i;
             if (index >= rows.size()) {
                 break;
             }
-            int y = top + i * ROW;
+            int y = top + i * ROW - off;
             switch (rows.get(index)) {
                 case Header h -> {
                     g.drawString(this.font, Names.pretty(h.category()), left + 4, y + 7, 0xFFFFFF);
@@ -222,14 +224,14 @@ public class BiomeSpawnsScreen extends ForgeScreen {
                     String type = en.entry().has("type") ? en.entry().get("type").getAsString() : "?";
                     g.renderItem(eggOf(type), left + 4, y + 3);
                     Ui.scrollText(g, this.font, Names.display("entity", type), left + 24, y + 7, 210, 0xFFFFFF,
-                            Ui.inside(mouseX, mouseY, left + 24, y, 210, ROW));
+                            Ui.inside(mouseX, mouseY, left + 24, y, 210, ROW) && mouseY >= top && mouseY < top + perPage * ROW);
                 }
             }
         }
+        Ui.scissorOff(g);
         if (rows.isEmpty()) {
             g.drawCenteredString(this.font, "No spawn information in this biome.", this.width / 2, 70, 0xAAAAAA);
         }
-        drawPager(g, this.width - 144, this.height - 28, page, (rows.size() - 1) / perPage + 1);
         drawStatus(g, left, this.height - 52, boxWidth);
     }
 }
