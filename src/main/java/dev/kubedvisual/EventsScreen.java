@@ -30,7 +30,10 @@ public class EventsScreen extends ForgeScreen {
             {"item_right_click", "An item is right-clicked", "item"},
             {"item_pickup", "An item is picked up", "item"},
             {"entity_death", "A mob is killed by a player", "entity"},
-            {"entity_hurt", "A mob is hurt by a player", "entity"}};
+            {"entity_hurt", "A mob is hurt by a player", "entity"},
+            {"command", "A player types a command", "text"},
+            {"player_death", "A player dies", ""},
+            {"timer", "Every so many seconds", "number"}};
 
     static final String[][] ACTIONS = {
             {"message", "Send the player a message"},
@@ -64,8 +67,10 @@ public class EventsScreen extends ForgeScreen {
 
     static String describe(JsonObject r) {
         String trigger = r.has("trigger") ? r.get("trigger").getAsString() : "";
-        String text = "When " + triggerLabel(trigger).toLowerCase();
-        if (r.has("filter") && !r.get("filter").getAsString().isEmpty()) {
+        String text = trigger.equals("timer")
+                ? "Every " + (r.has("filter") ? r.get("filter").getAsString() : "?") + " seconds"
+                : "When " + triggerLabel(trigger).toLowerCase();
+        if (!trigger.equals("timer") && r.has("filter") && !r.get("filter").getAsString().isEmpty()) {
             text += " (" + Names.pretty(r.get("filter").getAsString()) + ")";
         }
         String action = r.has("action") ? r.get("action").getAsString() : "";
@@ -105,6 +110,11 @@ public class EventsScreen extends ForgeScreen {
             status = "Saving...";
         }).bounds(left + 84, by, 70, 20).tooltip(Tooltip.create(Component.literal(
                 "Write the rules as a KubeJS script. Then type /reload in the game."))).build());
+        this.addRenderableWidget(KButton.of(Component.literal("Reload"), b -> {
+            PacketDistributor.sendToServer(new RecipeEditPayload("KJS_RELOAD", "", ""));
+            status = "Reloading...";
+        }).bounds(left + 158, by, 70, 20).tooltip(Tooltip.create(Component.literal(
+                "Same as typing /reload. Save first."))).build());
         this.addRenderableWidget(KButton.of(Component.literal("Back"), b -> this.onClose())
                 .bounds(this.width - 78, by, 70, 20).build());
     }

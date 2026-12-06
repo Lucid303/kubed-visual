@@ -74,7 +74,23 @@ public class RuleScreen extends ForgeScreen {
 
         // 2. what it applies to
         String kind = filterKind();
-        if (!kind.isEmpty()) {
+        if (kind.equals("number")) {
+            EditBox secondsBox = numberBox(x, y, 90, get("filter").isEmpty() ? "60" : get("filter"), false, false,
+                    v -> rule.addProperty("filter", String.valueOf((int) Math.max(1, Math.min(86400, v)))));
+            secondsBox.setHint(Component.literal("Seconds"));
+            if (get("filter").isEmpty()) {
+                rule.addProperty("filter", "60");
+            }
+            y += 24;
+        } else if (kind.equals("text")) {
+            EditBox nameBox = new KEditBox(this.font, x, y, w, 18, Component.literal("Command"));
+            nameBox.setMaxLength(30);
+            nameBox.setHint(Component.literal("Command name without the /, like home"));
+            nameBox.setValue(get("filter"));
+            nameBox.setResponder(t -> rule.addProperty("filter", t.toLowerCase().replaceAll("[^a-z0-9_]", "")));
+            this.addRenderableWidget(nameBox);
+            y += 24;
+        } else if (!kind.isEmpty()) {
             String shown = get("filter").isEmpty() ? "anything" : Names.pretty(get("filter"));
             this.addRenderableWidget(KButton.of(Component.literal("Only for: " + shown), b -> chooseFilter(kind))
                     .bounds(x, y, w - 60, 18).build());
@@ -146,6 +162,7 @@ public class RuleScreen extends ForgeScreen {
                 rule.addProperty("filter", id);
                 this.minecraft.tell(this::rebuildWidgets);
             }));
+            case "text", "number" -> { }
             case "item" -> this.minecraft.setScreen(new ItemPickerScreen(this, "Which item", false, id -> {
                 rule.addProperty("filter", id);
                 this.minecraft.tell(this::rebuildWidgets);

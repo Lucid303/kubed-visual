@@ -102,7 +102,7 @@ public final class ServerHandler {
                         ModRecipeServer.fluidTemplate(player, server, payload.recipeId());
                         return;
                     }
-                    if ((a.startsWith("KJS_") || a.equals("MOB_WHERE"))
+                    if ((a.startsWith("KJS_") || a.equals("MOB_WHERE") || a.equals("WORLDGEN_IN"))
                             && KubeJsData.handle(a, player, server, payload.recipeId(), payload.json())) {
                         return;
                     }
